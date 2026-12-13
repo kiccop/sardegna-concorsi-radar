@@ -25,37 +25,91 @@ const FETCH_TIMEOUT_MS = 7000;
 
 /* ---------------- Distanze stradali da San Sperate (km, min auto) ---------------- */
 const DIST = {
-  "san sperate":[0,0],"villasor":[6,8],"decimomannu":[8,10],"monastir":[9,12],"decimoputzu":[12,14],
-  "sestu":[13,16],"serramanna":[12,14],"assemini":[15,18],"samassi":[16,18],"elmas":[17,19],
-  "uta":[18,20],"ussana":[18,20],"vallermosa":[20,22],"monserrato":[21,23],"cagliari":[22,26],
-  "selargius":[24,26],"quartucciu":[27,28],"dolianova":[28,30],"quartu sant'elena":[30,32],
-  "sinnai":[30,33],"capoterra":[28,30],"senorbi":[30,32],"sanluri":[30,30],"villaspeciosa":[15,17],
-  "serrenti":[20,22],"nuraminis":[15,17],"samatzai":[20,22],"guasila":[35,35],"mandas":[45,45],
-  "villacidro":[35,38],"san gavino monreale":[36,36],"guspini":[46,45],"arbus":[52,50],"pula":[45,45],
-  "sarroch":[40,40],"villa san pietro":[42,42],"carbonia":[68,58],"iglesias":[62,52],
-  "sant'antioco":[82,70],"portoscuso":[75,62],"carloforte":[95,85],"oristano":[88,65],
-  "marrubiu":[80,60],"cabras":[95,72],"cuglieri":[120,95],"narbolia":[100,78],"nuoro":[160,115],
-  "ollolai":[175,130],"desulo":[150,120],"elini":[120,100],"barisardo":[115,95],"tortoli":[120,100],
-  "lanusei":[115,95],"muravera":[65,60],"san vito":[60,55],"gesico":[45,45],"barumini":[55,50],
-  "isili":[70,60],"sassari":[195,130],"alghero":[225,150],"osilo":[205,140],"ittiri":[210,140],
-  "bessude":[215,145],"olbia":[255,160],"palau":[265,170],"trinita d'agultu e vignola":[240,160],
-  "budoni":[240,155],"tempio pausania":[240,160],"oschiri":[220,145],"bonorva":[150,105],
-  "macomer":[130,90],"abbasanta":[110,80],"ghilarza":[105,78],"laconi":[90,75],"aritzo":[120,100],
-  "sorgono":[110,95],"tonara":[125,105],"donori":[30,32],"soleminis":[25,27],"serdiana":[25,27],
-  "nurri":[60,55],"orroli":[55,50],"genoni":[60,55],"lunamatrona":[40,38],"villamar":[45,42],
-  "segariu":[35,33],"furtei":[30,30],"tuili":[45,43],"gesturi":[50,48],"las plassas":[52,48],
-  "villanovafranca":[40,38],"pauli arbarei":[42,40],"sant'anna arresi":[80,68],"perfugas":[210,140]
+  "abbasanta":[112,88],"aggius":[233,188],"aglientu":[262,216],"aidomaggiore":[122,100],"ala dei sardi":[197,164],
+  "albagiara":[57,62],"ales":[61,58],"alghero":[187,183],"allai":[95,84],"anela":[164,135],"arborea":[73,64],
+  "arbus":[47,50],"ardara":[177,147],"ardauli":[125,104],"aritzo":[92,85],"armungia":[57,63],"arzachena":[273,228],
+  "arzana":[136,123],"assemini":[10,12],"assolo":[64,69],"asuni":[81,78],"atzara":[96,90],"austis":[109,105],
+  "badesi":[232,189],"ballao":[52,51],"banari":[179,144],"baradili":[49,52],"baratili san pietro":[92,74],
+  "baressa":[50,55],"bari sardo":[123,120],"barrali":[20,20],"barumini":[46,49],"bauladu":[93,71],"baunei":[147,141],
+  "belvi":[94,89],"benetutti":[173,142],"berchidda":[211,171],"bessude":[168,135],"bidoni":[124,102],
+  "birori":[128,100],"bitti":[197,168],"bolotana":[146,118],"bonarcado":[102,82],"bonnanaro":[167,132],
+  "bono":[161,131],"bonorva":[149,116],"boroneddu":[116,92],"borore":[122,96],"bortigali":[131,103],
+  "bortigiadas":[228,183],"borutta":[165,131],"bosa":[144,130],"bottidda":[159,129],"budduso":[188,155],
+  "budoni":[223,188],"buggerru":[78,81],"bultei":[168,137],"bulzi":[217,176],"burcei":[54,61],"burgos":[162,133],
+  "busachi":[113,97],"cabras":[89,75],"cagliari":[20,22],"calangianus":[241,198],"calasetta":[85,96],
+  "capoterra":[35,33],"carbonia":[59,63],"cardedu":[117,115],"cargeghe":[187,151],"carloforte":[78,98],
+  "castelsardo":[238,194],"castiadas":[66,63],"cheremule":[160,129],"chiaramonti":[198,158],"codrongianos":[181,144],
+  "collinas":[44,39],"cossoine":[153,120],"cuglieri":[123,106],"curcuris":[58,54],"decimomannu":[7,9],
+  "decimoputzu":[14,17],"desulo":[107,103],"dolianova":[18,20],"domus de maria":[68,68],"domusnovas":[36,38],
+  "donori":[17,17],"dorgali":[198,170],"dualchi":[130,103],"elini":[135,124],"elmas":[14,16],"erula":[211,177],
+  "escalaplano":[62,62],"escolca":[46,44],"esporlatu":[158,132],"esterzili":[80,72],"florinas":[182,144],
+  "fluminimaggiore":[68,69],"flussio":[136,119],"fonni":[131,131],"fordongianus":[101,85],"furtei":[29,31],
+  "gadoni":[87,81],"gairo":[123,110],"galtelli":[191,163],"gavoi":[138,132],"genoni":[66,63],"genuri":[54,60],
+  "gergei":[48,47],"gesico":[36,37],"gesturi":[52,55],"ghilarza":[113,90],"giave":[154,124],"giba":[59,60],
+  "girasole":[136,129],"golfo aranci":[264,217],"goni":[44,44],"gonnesa":[54,53],"gonnoscodina":[52,48],
+  "gonnosfanadiga":[38,40],"gonnosno":[54,58],"gonnostramatza":[49,45],"guamaggiore":[30,32],"guasila":[27,28],
+  "guspini":[44,47],"iglesias":[46,48],"ilbono":[129,125],"illorai":[155,126],"irgoli":[192,165],"isili":[53,49],
+  "ittireddu":[178,149],"ittiri":[185,154],"jerzu":[102,98],"la maddalena":[282,255],"laconi":[71,66],
+  "laerru":[210,169],"lanusei":[136,121],"las plassas":[43,45],"lei":[140,112],"loceri":[121,118],"loculi":[190,163],
+  "lode":[233,207],"lodine":[137,135],"loiri porto san paolo":[246,207],"lotzorai":[137,131],"lula":[192,164],
+  "lunamatrona":[40,42],"luogosanto":[253,206],"luras":[241,199],"macomer":[128,102],"magomadas":[136,119],
+  "mamoiada":[166,146],"mandas":[39,38],"mara":[163,130],"maracalagonis":[29,29],"marrubiu":[65,53],
+  "martis":[204,165],"masainas":[61,63],"masullas":[55,48],"meana sardo":[87,81],"milis":[96,76],"modolo":[137,122],
+  "mogorella":[68,75],"mogoro":[52,46],"monastir":[6,6],"monserrato":[20,20],"monteleone rocca doria":[177,147],
+  "monti":[224,180],"montresta":[158,151],"mores":[169,135],"morgongiori":[62,53],"muravera":[81,81],
+  "muros":[188,149],"musei":[35,36],"narbolia":[96,81],"narcao":[51,51],"neoneli":[121,105],"noragugume":[130,106],
+  "norbello":[114,90],"nughedu san nicolo":[193,165],"nughedu santa vittoria":[127,106],"nule":[176,147],
+  "nulvi":[203,171],"nuoro":[146,162],"nurachi":[90,75],"nuragus":[57,59],"nurallao":[60,56],"nuraminis":[12,15],
+  "nureci":[73,71],"nurri":[55,52],"nuxis":[46,46],"olbia":[245,199],"oliena":[175,155],"ollastra":[90,74],
+  "ollolai":[158,135],"olmedo":[217,171],"olzai":[148,127],"onani":[192,165],"onifai":[194,168],"oniferi":[152,128],
+  "orani":[149,130],"orgosolo":[155,156],"oristano":[93,74],"orosei":[199,172],"orotelli":[148,126],"orroli":[51,49],
+  "ortacesus":[28,27],"ortueri":[107,102],"orune":[182,155],"oschiri":[201,163],"osidda":[183,154],"osilo":[207,170],
+  "osini":[106,101],"ossi":[195,155],"ottana":[135,111],"ovodda":[121,116],"ozieri":[188,155],"pabillonis":[50,44],
+  "padria":[164,130],"padru":[222,193],"palau":[277,233],"palmas arborea":[78,65],"pattada":[188,157],"pau":[65,63],
+  "pauli arbarei":[42,44],"paulilatino":[105,82],"perdasdefogu":[80,77],"perdaxius":[57,59],"perfugas":[212,169],
+  "pimentel":[18,20],"piscinas":[57,57],"ploaghe":[184,148],"pompu":[58,52],"porto torres":[218,172],
+  "portoscuso":[67,67],"posada":[212,180],"pozzomaggiore":[160,126],"pula":[50,46],"putifigari":[195,170],
+  "quartu sant elena":[26,26],"quartu sant'elena":[26,26],"quartucciu":[24,24],"riola sardo":[94,77],
+  "romana":[176,145],"ruinas":[74,85],"sadali":[77,70],"sagama":[137,123],"samassi":[20,25],"samatzai":[20,22],
+  "samugheo":[96,94],"san basilio":[31,31],"san gavino monreale":[39,37],"san giovanni suergiu":[66,71],
+  "san nicolo d arcidano":[58,52],"san nicolo d'arcidano":[58,52],"san nicolo gerrei":[42,41],"san sperate":[0,0],
+  "san teodoro":[235,198],"san vero milis":[92,74],"san vito":[77,75],"sanluri":[29,30],"sant andrea frius":[26,26],
+  "sant anna arresi":[67,71],"sant antioco":[75,81],"sant antonio di gallura":[256,212],"sant'andrea frius":[26,26],
+  "sant'anna arresi":[67,71],"sant'antioco":[75,81],"sant'antonio di gallura":[256,212],"santa giusta":[74,60],
+  "santa maria coghinas":[221,177],"santa teresa gallura":[287,241],"santadi":[55,57],"santu lussurgiu":[109,91],
+  "sardara":[39,35],"sarroch":[44,41],"sarule":[149,127],"sassari":[208,172],"scano di montiferro":[130,114],
+  "sedilo":[124,100],"sedini":[220,180],"segariu":[33,35],"selargius":[22,23],"selegas":[29,30],"semestene":[151,119],
+  "seneghe":[101,83],"senis":[66,71],"sennariolo":[127,110],"sennori":[206,171],"senorbi":[25,25],"serdiana":[16,18],
+  "serramanna":[13,18],"serrenti":[20,21],"serri":[45,43],"sestu":[12,15],"settimo san pietro":[25,26],
+  "setzu":[51,55],"seui":[86,77],"seulo":[77,72],"siamaggiore":[86,68],"siamanna":[82,73],"siapiccia":[83,73],
+  "siddi":[43,45],"silanus":[135,107],"siligo":[172,139],"siliqua":[23,24],"silius":[41,40],"simala":[55,50],
+  "simaxis":[85,68],"sindia":[141,120],"sini":[53,59],"siniscola":[206,175],"sinnai":[29,30],"siris":[59,50],
+  "siurgus donigala":[36,35],"soddi":[116,94],"solarussa":[86,69],"soleminis":[23,25],"sorgono":[101,95],
+  "sorradile":[124,103],"sorso":[207,173],"stintino":[240,196],"suelli":[28,28],"suni":[138,122],"tadasuni":[117,94],
+  "talana":[166,148],"telti":[233,189],"tempio pausania":[231,186],"tergu":[215,189],"terralba":[63,55],
+  "tertenia":[109,108],"teti":[114,114],"teulada":[82,83],"thiesi":[165,131],"tiana":[116,111],"tinnura":[137,120],
+  "tissi":[198,158],"tonara":[106,101],"torpe":[214,181],"torralba":[162,128],"tortoli":[133,127],"tramatza":[90,70],
+  "tratalias":[63,66],"tresnuraghes":[134,116],"triei":[146,142],"trinita d agultu e vignola":[241,197],
+  "trinita d'agultu e vignola":[241,197],"tuili":[49,52],"tula":[198,166],"turri":[47,51],"ula tirso":[121,101],
+  "ulassai":[105,99],"uras":[54,46],"uri":[196,163],"urzulei":[161,152],"usellus":[60,66],"usini":[204,163],
+  "ussana":[8,10],"ussaramanna":[45,48],"ussassai":[102,91],"uta":[12,15],"valledoria":[227,184],"vallermosa":[27,29],
+  "viddalba":[223,179],"villa san pietro":[48,43],"villa sant antonio":[70,76],"villa sant'antonio":[70,76],
+  "villa verde":[66,64],"villacidro":[30,34],"villagrande strisaili":[144,130],"villamar":[35,37],
+  "villamassargia":[40,41],"villanova monteleone":[187,157],"villanova truschedu":[94,78],"villanova tulo":[62,57],
+  "villanovaforru":[41,40],"villanovafranca":[38,44],"villaperuccio":[54,55],"villaputzu":[96,95],
+  "villasalto":[53,58],"villasimius":[78,75],"villasor":[7,11],"villaspeciosa":[11,13],"villaurbana":[87,78],
+  "zeddiani":[89,70],"zerfaliu":[89,73]
 };
 const PROV_FALLBACK = { CA:[25,28], SU:[60,55], OR:[90,70], NU:[150,110], SS:[200,135], OT:[250,160], OG:[115,95] };
 const fasciaOf = km => (km < 15 ? 1 : km < 30 ? 2 : km < 60 ? 3 : 4);
 const stripAcc = s => String(s || "").toLowerCase().replace(/[’]/g, "'").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const DIST_N = {}; for (const k in DIST) DIST_N[stripAcc(k)] = DIST[k];
+const DIST_NAMES = Object.keys(DIST_N).sort((a, b) => b.length - a.length);
 
 function findComune(text) {
   if (!text) return null;
   const t = " " + stripAcc(text) + " ";
-  const names = Object.keys(DIST_N).sort((a, b) => b.length - a.length);
-  for (const n of names) {
+  for (const n of DIST_NAMES) {
     if (n === "san sperate") continue;
     if (t.includes(" " + n + " ") || t.includes(" " + n + ",") || t.includes(" " + n + ")") ||
         t.includes("di " + n + " ") || t.includes("comune di " + n)) return n;

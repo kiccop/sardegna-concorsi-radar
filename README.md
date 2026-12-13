@@ -10,10 +10,10 @@ PWA professionale di monitoraggio dei **concorsi pubblici in Sardegna** (comunal
 
 | Area | Cosa fa |
 |---|---|
-| **Timeline & filtri** | Ordine cronologico per scadenza, semaforo d'urgenza (🔴 ≤7 gg, 🟢 >7 gg), ricerca istantanea, pillole: Tutti gli attivi · Entro 25 km · Sud Sardegna <60 km · Top Match profilo · Benchmark storici |
+| **Timeline & filtri** | Ordine cronologico per scadenza, semaforo d'urgenza (🔴 ≤7 gg, 🟢 >7 gg), ricerca istantanea, pillole con contatore: Tutti gli attivi · Entro 25 km · Sud Sardegna <60 km · Top Match profilo · ✅ Accessibili col mio titolo · Benchmark storici. In lista i ✅ vengono prima, poi ⚠️ e ⛔ |
 | **Selettore profilo 🎓** | 19 titoli di studio (IPSIA Meucci default, ITIS, AFM/SIA, CAT, licei, lauree…). Affinità ed eleggibilità ricalcolate per profilo; i bandi non compatibili col titolo sono segnalati in rosso |
 | **Motore di eleggibilità ✅⚠️⛔** | Per ogni bando e profilo: Accessibile (diploma generico), Verifica bando (indirizzo tecnico specifico / equipollenza Tabella H DPR 253/70 / esperienza), Non accessibile (laurea o titolo specifico). Include una **Guida al titolo** con fonti giuridiche (CNPI, Consiglio di Stato, DPR 253/1970, DPR 88/2010, CCNL, bandi reali) |
-| **Fasce chilometriche** | Distanza stradale e minuti d'auto da San Sperate per ogni bando: F1 <15 km · F2 <30 km (Cagliari+hinterland) · F3 <60 km (Sud Sardegna) · F4 resto regione |
+| **Fasce chilometriche** | Distanza **stradale reale** (routing OSRM) e minuti d'auto da San Sperate per **tutti i 377 comuni della Sardegna**: F1 <15 km · F2 <30 km (Cagliari+hinterland) · F3 <60 km (Sud Sardegna) · F4 resto regione. Tabella generata da `scripts/build-distances.mjs` e mantenuta identica tra frontend e API |
 | **Scudo trasparente** | Badge 🛡 nell'header + modale con il registro completo degli scarti (TD, PNRR a termine, Co.Co.Co., P.IVA, borse, mobilità/progressioni riservate), ognuno con motivo e fonte verificabile |
 | **Scheda strategica** | KPI (km/min, contratto verificato, posti, affinità %, fonte ufficiale), paragrafo "Cosa Studiare / Come Prepararsi" calibrato sul profilo, checklist persistente con barra di progresso (localStorage) |
 | **Calendario .ics** | Generazione al volo del file `.ics` con promemoria a **3 giorni** dalla scadenza (VTIMEZONE Europe/Rome) |
@@ -85,7 +85,7 @@ Sviluppo locale con API: `npx vercel dev` (oppure apri `index.html` direttamente
 
 ## 📌 Baseline verificata (13/12/2026)
 
-Attivi a tempo indeterminato: Cagliari GPG armate (8 posti, scad. 18/12 h12), Palau istr. amm. (24/12), Trinità d'Agultu istr. amm. + vigilanza (03/01/2027), CIP Sassari ragioniere (03/01, titolo AFM/SIA), Olbia funz. amm-contabile (31/12, richiede laurea). Benchmark storici: Decimoputzu (12 km!), Cagliari informatici, Sant'Antioco. Registro scarti: 18 avvisi verificati (TD, mobilità, riserve interne) con link alle fonti.
+Attivi a tempo indeterminato: Cagliari GPG armate (8 posti, scad. 18/12 h12), Palau istr. amm. (24/12), Trinità d'Agultu istr. amm. + vigilanza (03/01/2027), CIP Sassari ragioniere (03/01, titolo AFM/SIA), Olbia funz. amm-contabile (31/12, richiede laurea). Benchmark storici: Decimoputzu (14 km!), Cagliari informatici, Sant'Antioco. Registro scarti: 18 avvisi verificati (TD, mobilità, riserve interne) con link alle fonti.
 
 > ⚠️ **Disclaimer**: i dati della baseline sono stati verificati alla data indicata su fonti pubbliche (inPA, siti istituzionali, albo pretorio). Per ogni dettaglio vincolante fa **sempre** fede il bando ufficiale linkato in ogni scheda. Il radar è uno strumento di monitoraggio e studio, non una fonte sostitutiva.
 

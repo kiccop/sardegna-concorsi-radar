@@ -53,6 +53,19 @@ vercel inspect <url>      # dettaglio di un deployment
 - Per aggiungere un bando manualmente: sezione **Sync → Analizzatore Manuale** (lo Scudo lo verifica prima di inserirlo).
 - La **baseline verificata** è embedded in `index.html` e `api/radar.js`: se modifichi i bandi strutturali, aggiorna entrambi i file.
 
+## Aggiornare la tabella distanze (tutti i 377 comuni)
+La tabella è generata, non scritta a mano:
+
+```powershell
+node scripts/build-distances.mjs   # riscarica comuni+coordinate, ricalcola con OSRM -> scripts/distances.json
+node scripts/apply-distances.mjs   # inietta la tabella in index.html e api/radar.js (identica nei due file)
+node scripts/check-distances.mjs   # controllo rapido su comuni campione
+```
+
+- Sorgenti: `matteocontrini/comuni-json` (ISTAT) + `opendatasicilia/comuni-italiani` (coordinate) + routing **OSRM** (profilo auto).
+- Le distanze sono **stradali reali** da San Sperate; in caso di routing assente/implausibile si usa la linea d'aria ×1.32 (marcate con `*` nell'app).
+- Eventuali coordinate errate nel dataset si correggono in `COORD_OVERRIDE` dentro lo script (già fatto per Arzana).
+
 ## Note
 - `.env.local` (token OIDC generato da Vercel) è **gitignored**: non va mai committato.
 - Nessuna dipendenza npm esterna: il deploy non richiede build complesse.
