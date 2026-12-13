@@ -126,8 +126,14 @@ function distanceFor(comune, prov) {
 
 /* ---------------- SCUDO DI FILTRAGGIO FERREO (lato server) ---------------- */
 const SHIELD_RULES = [
-  { id:"mobilita", re:/mobilit[àa]|passaggio diretto|art\.?\s*30\s*(del|d\.?lgs)|progressione verticale|scavalco|comando\b|riservat[ao]\s+(a[l]?\s+)?(personale|dipendenti|docenti|interni)|personale\s+(gi[àa]\s+)?in servizio|riservata\s+al\s+personale|essere\s+(in servizio|dipendente|docente)|docenti\s+a\s+tempo\s+indeterminato|gi[àa]\s+in servizio/i,
+  { id:"mobilita", re:/mobilit[àa]|passaggio diretto|art\.?\s*30\s*(del|d\.?lgs)|progressione verticale|scavalco|comando\b|riservat[ao]\s+(a[l]?\s+)?(personale|dipendenti|docenti|interni)|personale\s+(gi[àa]\s+)?in servizio|riservata\s+al\s+personale|essere\s+(in servizio|dipendente|docente)|docenti\s+a\s+tempo\s+indeterminato|gi[àa]\s+in servizio|concorso[^.]{0,60}\binterni\b/i,
     label:"Mobilità / riservata a dipendenti PA", why:"Riservata a chi è già dipendente PA: non accessibile dall'esterno." },
+  { id:"stabilizzazione", re:/stabilizzazione|procedura\s+riservata|avviso\s+riservato|riservat[ao]\s+(ai|a[l]?|alle?|agli)\s+(lavorator|dipendenti|personale|interni|categorie)|riservat[ao]\s+esclusivamente/i,
+    label:"Procedura riservata / stabilizzazione", why:"Riservata a lavoratori già in servizio o a categorie interne: non è un concorso pubblico aperto a tutti." },
+  { id:"graduatorie", re:/ricerca\s+graduatorie|utilizzo\s+(di\s+)?graduatorie|scorrimento\s+(di\s+)?graduator|avviso\s+integrativo|prova\s+pratica|prove\s+orali/i,
+    label:"Avviso / graduatoria (non nuova candidatura)", why:"Avviso di prova o scorrimento di graduatoria: riguarda candidati già ammessi, non è una nuova candidatura." },
+  { id:"licenze", re:/licenz[ae]\s+(per\s+)?taxi|licenz[ae]\s+taxi|licenz[ae]\s+autopubblica/i,
+    label:"Licenza / autorizzazione (non assunzione)", why:"Rilascio di licenze o autorizzazioni: non è un rapporto di lavoro." },
   { id:"td", re:/tempo\s+determinato|a\s+termine|contratto\s+di\s+(lavoro\s+)?durata|della\s+durata\s+di\s+\d+\s*(mesi|anno|anni)|\d+\s*mesi\s*(prorogabil|salvo)|art\.?\s*(90|110)\s*(del|d\.?lgs|tuel)|sostituzione\s+(di\s+)?personale|stagionale|supplenza|incarico\s+a\s+tempo/i,
     label:"Tempo Determinato / a termine", why:"Contratto a termine (TD, PNRR a termine, art.90/110 TUEL, sostituzioni): viola il requisito di stabilità." },
   { id:"cococo", re:/co\.?co\.?co\.?|collaborazione\s+coordinata|partita\s+iva|lavoro\s+autonomo|prestazione\s+occasionale|incarico\s+professionale|libero\s+professionista/i,
@@ -138,9 +144,11 @@ const SHIELD_RULES = [
 function shieldCheck(text) {
   let t = String(text || "");
   // normalizza le varianti reali dei bandi: "tempo pieno e indeterminato", "tempo indeterminato e pieno", ecc.
-  t = t.replace(/tempo\s+(pieno|parziale)\s+(e|ed)\s+indeterminato/gi, "tempo indeterminato")
-       .replace(/tempo\s+indeterminato\s+(e|ed)\s+(pieno|parziale)/gi, "tempo indeterminato");
+  t = t.replace(/tempo\s+(pieno|parziale)\s+(e|ed)?\s*indeterminato/gi, "tempo indeterminato")
+       .replace(/tempo\s+indeterminato\s+(e|ed)?\s*(pieno|parziale)/gi, "tempo indeterminato");
   for (const r of SHIELD_RULES) if (r.re.test(t)) return { pass:false, rule:r.id, label:r.label, why:r.why };
+  if (/\bdeterminat[oa]\b/i.test(t) && !/indeterminat/i.test(t))
+    return { pass:false, rule:"td", label:"Tempo Determinato / a termine", why:"Il testo dichiara un contratto determinato (TD): viola il requisito di stabilità." };
   if (/tempo\s+indeterminato|apprendistato\s+professionalizzante/i.test(t))
     return { pass:true, rule:"ti", label:"Tempo Indeterminato ✓", why:"Contratto stabile verificato sul testo del bando." };
   return { pass:false, rule:"verify", label:"Contratto non specificato", why:"Il testo non dichiara il tipo di contratto: escluso in attesa di verifica manuale del bando.", verify:true };
@@ -208,13 +216,18 @@ const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const profileSig = t => { const m = String(t || "").toLowerCase().match(/amministrativ|contabil|vigilanza|polizia|guardi|giurat|ragionier|informatic|tecnic|dirigente|assistente|collaboratore|funzionario|operatore|docente|tecnologo|bibliotec/); return m ? m[0] : ""; };
 const stripHtml = s => String(s || "").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&agrave;/g, "à").replace(/&egrave;/g, "è").replace(/&igrave;/g, "ì").replace(/&ograve;/g, "ò").replace(/&ugrave;/g, "ù").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
-async function fetchWithTimeout(url, ms = FETCH_TIMEOUT_MS) {
+async function fetchWithTimeout(url, ms = FETCH_TIMEOUT_MS, opts = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
     const res = await fetch(url, {
+      ...opts,
       signal: ctrl.signal,
-      headers: { "User-Agent": "SardegnaConcorsiRadar/1.0 (+serverless; public data)", "Accept": "application/json, text/html" }
+      headers: {
+        "User-Agent": "SardegnaConcorsiRadar/1.4 (+serverless; public data)",
+        "Accept": "application/json, text/html",
+        ...(opts.headers || {})
+      }
     });
     return res;
   } finally {
@@ -252,6 +265,63 @@ function inpaIdFrom(url) {
   return m ? m[1] : "";
 }
 
+/* ---------------- inPA — API pubblica del portale (senza SPID) ---------------- */
+const INPA_SEARCH = "https://portale.inpa.gov.it/concorsi-smart/api/concorso-public-area/search-better";
+const INPA_REGIONE_SARDEGNA = "14";
+const INPA_CATEGORIE_AMMESSE = new Set(["Concorso", "Bando Apprendistato", "Concorsi DFP – Formez Pa", "Procedure Straordinarie"]);
+const PROV_NAME_TO_SIGLA = {
+  "cagliari": "CA", "sassari": "SS", "nuoro": "NU", "oristano": "OR", "sud sardegna": "SU",
+  "olbia-tempio": "OT", "olbia tempio": "OT", "ogliastra": "OG",
+  "medio campidano": "SU", "carbonia-iglesias": "SU", "carbonia iglesias": "SU"
+};
+const inpaDetailUrl = id => "https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=" + id;
+// Enti a sede regionale/multi-sede: la sede indicata da inPA è solo "Sardegna".
+// Per il calcolo distanza si usa la sede legale/operativa principale.
+const ENTE_COMUNE_FALLBACK = [
+  [/azienda\s+regionale\s+della\s+salute|ares\s*-?\s*sardegna/i, "cagliari"],
+  [/regione\s+(autonoma\s+(della\s+)?)?sardegna/i, "cagliari"],
+  [/consiglio\s+regionale\s+(della\s+)?sardegna/i, "cagliari"],
+  [/universit[àa]\s+degli\s+studi\s+di\s+cagliari/i, "cagliari"],
+  [/universit[àa]\s+degli\s+studi\s+di\s+sassari/i, "sassari"]
+];
+function comuneFromEnte(ente) {
+  const t = String(ente || "");
+  for (const [re, comune] of ENTE_COMUNE_FALLBACK) if (re.test(t)) return comune;
+  return "";
+}
+
+function guessTitoloStudio(text) {
+  const t = String(text || "").toLowerCase();
+  if (/docente\s+di\s+prima\s+fascia|settore\s+artistico\s+disciplinare|reclutamento[^.]{0,40}docenti|afam\d{3}/.test(t))
+    return "Laurea / titolo AFAM (docenza)";
+  if (/infermier|ostetric|medico chirurgo|tecnico sanitario|professioni sanitarie|fisioterap|logoped|psicolog|farmacist|biologo|veterinari|dirigente|funzionario|elevata qualificazione|avvocato|architett|ingegner|assistente sociale|educatore professionale|ricercatore|tecnologo|personale docente|insegnante/.test(t))
+    return "LAUREA (profilo professionale)";
+  if (/licenza media|obbligo scolastico|scuola dell'obbligo/.test(t)) return "Licenza media";
+  if (/diploma/.test(t)) return "Diploma (vedi bando)";
+  return "Vedi requisiti nel bando";
+}
+
+async function fetchInpaSardegna() {
+  const body = { text: "", status: ["OPEN"], searchOnDataPubblicazione: true, regioneId: INPA_REGIONE_SARDEGNA };
+  const all = [];
+  let total = 0;
+  for (let page = 0; page < 6; page++) {
+    const r = await fetchWithTimeout(INPA_SEARCH + "?page=" + page + "&size=100", 9000, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if (!j || !Array.isArray(j.content)) throw new Error("Risposta non valida");
+    total = j.totalElements ?? j.content.length;
+    all.push(...j.content);
+    if (j.content.length < 100 || all.length >= 500) break;
+  }
+  return { total, items: all };
+}
+
+
 /* ---------------- handler ---------------- */
 export default async function handler(req, res) {
   if (req.method && req.method !== "GET" && req.method !== "HEAD") {
@@ -264,69 +334,131 @@ export default async function handler(req, res) {
   const discarded = [];
   let liveItems = [];
 
-  // 1) API pubblica ufficiale inPA (tentativo documentato; l'area bandi richiede SPID/CIE)
-  // 2) Fonte live strutturata con link ufficiali inPA per ogni bando (Sardegna, regione=12399)
-  const [inpaRes, catRes] = await Promise.allSettled([
-    fetchWithTimeout("https://portale.inpa.gov.it/api/pub/bandi?regione=Sardegna").then(async r => ({ status: r.status, body: await r.text() })),
-    fetchWithTimeout("https://www.concorsando.it/blog/wp-json/filtribandi/v1/bandi/?regione=12399").then(async r => {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    })
-  ]);
+  // 1) inPA — API pubblica del portale (nessun SPID): fonte primaria ufficiale
+  // 2) Catalogo concorsando (JSON pubblico): fallback se inPA non risponde
+  const now = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
+  let inpaOk = false;
 
-  if (inpaRes.status === "fulfilled") {
-    const v = inpaRes.value;
-    let parsed = null;
-    try { parsed = JSON.parse(v.body); } catch { /* non JSON */ }
-    const usable = v.status === 200 && parsed && (Array.isArray(parsed) || Array.isArray(parsed.bandi));
-    sources.push({ name: "inPA API pubblica (portale.inpa.gov.it)", status: v.status, usable,
-      note: usable ? "OK" : "Endpoint bandi ad accesso autenticato (SPID/CIE): si usa il catalogo strutturato con link ufficiali inPA." });
-    if (usable) {
-      const arr = Array.isArray(parsed) ? parsed : parsed.bandi;
-      arr.forEach(b => { /* eventuale mapping diretto se un giorno l'API diventa pubblica */ });
-    }
-  } else {
-    sources.push({ name: "inPA API pubblica (portale.inpa.gov.it)", status: "timeout/errore", usable: false, note: String(inpaRes.reason).slice(0, 120) });
-  }
-
-  if (catRes.status === "fulfilled" && catRes.value && Array.isArray(catRes.value.bandi)) {
-    const bandi = catRes.value.bandi;
-    sources.push({ name: "Catalogo bandi Sardegna (JSON pubblico, link ufficiali inPA per bando)", status: 200, usable: true, count: bandi.length });
-    const now = Date.now();
-    for (const b of bandi) {
-      const desc = stripHtml(b.descrizione);
-      const fullText = (b.titolo || "") + " " + desc;
-      const verdict = shieldCheck(fullText);
-      const fonte = b.link_pagina_ufficiale || b.link_bando || b.link_guida_partecipazione || "";
-      if (!verdict.pass) {
-        discarded.push({ ente: stripHtml(b.ente) || "Ente", titolo: stripHtml(b.titolo) || "Bando", rule: verdict.rule, label: verdict.label, why: verdict.why, fonte, data: new Date().toISOString().slice(0, 10) });
+  try {
+    const inpa = await fetchInpaSardegna();
+    inpaOk = true;
+    let fuoriSardegna = 0;
+    let fuoriCategoria = 0;
+    for (const b of inpa.items) {
+      const cats = (b.categorie || []).map(c => String(c).trim()).filter(Boolean);
+      const descr = stripHtml(b.descrizioneBreve || b.descrizione || "");
+      const ente = stripHtml((b.entiRiferimento || [])[0] || "Ente non indicato");
+      const fullText = [b.titolo || "", descr, cats.join(" "), (b.entiRiferimento || []).join(" ")].join(" ");
+      const fonte = b.linkReindirizzamento || inpaDetailUrl(b.id);
+      const disc = { ente, titolo: stripHtml(b.titolo) || "Bando", fonte, data: today };
+      const sedi = (b.sedi || []).map(s => String(s));
+      const sediNorm = sedi.map(stripAcc);
+      // La ricerca regionale restituisce anche bandi nazionali o di altri territori:
+      // si tengono solo quelli con sede in Sardegna o con ente a sede sarda riconoscibile.
+      const enteComune = comuneFromEnte(ente);
+      // Bandi multi-regione (es. concorsi nazionali con elenco di tutte le regioni):
+      // senza una sede sarda specifica la distanza non è calcolabile in modo utile.
+      if ((!sediNorm.includes("sardegna") || sedi.length > 2) && !enteComune) {
+        fuoriSardegna++;
         continue;
       }
-      const scad = String(b.data_fine || "").replace(" ", "T");
+
+      if (!cats.some(c => INPA_CATEGORIE_AMMESSE.has(c))) {
+        fuoriCategoria++;
+        discarded.push({ ...disc, rule: "categoria", label: "Categoria non pertinente (" + cats.join(", ") + ")",
+          why: "Mobilità interna, OIV, scelta sede o incarichi a professionisti: non sono concorsi pubblici per assunzione a tempo indeterminato." });
+        continue;
+      }
+      const verdict = shieldCheck(fullText);
+      if (!verdict.pass) {
+        discarded.push({ ...disc, rule: verdict.rule, label: verdict.label, why: verdict.why });
+        continue;
+      }
+
+      const scad = b.dataScadenza || "";
       const expired = scad && new Date(scad).getTime() < now;
-      const comune = findComune((b.ente || "") + " " + (b.sede || "") + " " + (b.titolo || ""));
-      const prov = String(b.provincia || "").match(/\((CA|SU|OR|NU|SS|OT|OG)\)/)?.[1] || "";
+      const provName = sedi.find(s => PROV_NAME_TO_SIGLA[stripAcc(s)]) || "";
+      const prov = PROV_NAME_TO_SIGLA[stripAcc(provName)] || "";
+      const comune = enteComune || findComune(ente) || findComune(ente + " " + (b.titolo || "") + " " + descr) || "";
       const d = distanceFor(comune, prov);
+      const ts = guessTitoloStudio(fullText);
       liveItems.push({
-        id: "live-" + b.id, live: true, verifiedLive: true,
-        ente: stripHtml(b.ente) || "Ente", titolo: stripHtml(b.titolo) || "Bando",
+        id: "inpa-" + b.id, live: true, verifiedLive: true,
+        ente, titolo: stripHtml(b.titolo) || "Bando",
         comune: comune || "", prov,
         contratto: /apprendistato/i.test(fullText) ? "Apprendistato professionalizzante (TI)" : "Tempo indeterminato",
-        posti: b.numero_posti || null,
+        posti: b.numPosti || null,
         scadenza: scad || new Date(now + 30 * 86400000).toISOString(),
-        titoloStudio: b.titolo_studio || "Vedi bando",
-        inpaId: inpaIdFrom(b.link_pagina_ufficiale),
-        fonte, pdf: b.link_bando || "",
+        titoloStudio: ts,
+        inpaId: b.id || "",
+        fonte,
+        pdf: b.allegatoMediaId ? "https://portale.inpa.gov.it/api/media/" + b.allegatoMediaId : "",
+        descrizione: descr.slice(0, 600),
         subjects: detectSubjects(fullText),
-        affinita: affinityFor(b.titolo || "", b.titolo_studio || ""),
+        affinita: affinityFor(b.titolo || "", ts),
         km: d.km, min: d.min, fascia: d.fascia, stima: d.stima,
         storico: !!expired,
-        statoNota: expired ? "Scaduto il " + new Date(scad).toLocaleDateString("it-IT") + " (rilevato dal live sync)" : undefined
+        statoNota: expired
+          ? "Scaduto il " + new Date(scad).toLocaleDateString("it-IT") + " (rilevato dal live sync)"
+          : (b.codice ? "Codice bando inPA: " + b.codice : undefined)
       });
     }
-  } else {
-    sources.push({ name: "Catalogo bandi Sardegna (JSON pubblico)", status: "errore", usable: false,
-      note: catRes.status === "rejected" ? String(catRes.reason).slice(0, 120) : "Risposta non valida" });
+    sources.push({
+      name: "inPA — API pubblica concorsi (portale.inpa.gov.it, senza SPID)",
+      status: 200, usable: true, count: inpa.items.length, total: inpa.total,
+      note: "Ricerca pubblica 'search-better' (regioneId=14, stato Aperto). Esclusi " + fuoriSardegna +
+        " bandi nazionali/multi-regione o con sede fuori Sardegna e " + fuoriCategoria + " di categoria non pertinente."
+    });
+  } catch (e) {
+    sources.push({ name: "inPA — API pubblica concorsi (portale.inpa.gov.it, senza SPID)", status: "errore", usable: false, note: String(e.message || e).slice(0, 140) });
+  }
+
+  if (!inpaOk || !liveItems.length) {
+    const catRes = await Promise.allSettled([
+      fetchWithTimeout("https://www.concorsando.it/blog/wp-json/filtribandi/v1/bandi/?regione=12399").then(async r => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+    ]);
+    if (catRes[0].status === "fulfilled" && catRes[0].value && Array.isArray(catRes[0].value.bandi)) {
+      const bandi = catRes[0].value.bandi;
+      sources.push({ name: "Catalogo bandi Sardegna (JSON pubblico, fallback)", status: 200, usable: true, count: bandi.length });
+      for (const b of bandi) {
+        const desc = stripHtml(b.descrizione);
+        const fullText = (b.titolo || "") + " " + desc;
+        const verdict = shieldCheck(fullText);
+        const fonte = b.link_pagina_ufficiale || b.link_bando || b.link_guida_partecipazione || "";
+        if (!verdict.pass) {
+          discarded.push({ ente: stripHtml(b.ente) || "Ente", titolo: stripHtml(b.titolo) || "Bando", rule: verdict.rule, label: verdict.label, why: verdict.why, fonte, data: today });
+          continue;
+        }
+        const scad = String(b.data_fine || "").replace(" ", "T");
+        const expired = scad && new Date(scad).getTime() < now;
+        const comune = findComune((b.ente || "") + " " + (b.sede || "") + " " + (b.titolo || ""));
+        const prov = String(b.provincia || "").match(/\((CA|SU|OR|NU|SS|OT|OG)\)/)?.[1] || "";
+        const d = distanceFor(comune, prov);
+        liveItems.push({
+          id: "live-" + b.id, live: true, verifiedLive: true,
+          ente: stripHtml(b.ente) || "Ente", titolo: stripHtml(b.titolo) || "Bando",
+          comune: comune || "", prov,
+          contratto: /apprendistato/i.test(fullText) ? "Apprendistato professionalizzante (TI)" : "Tempo indeterminato",
+          posti: b.numero_posti || null,
+          scadenza: scad || new Date(now + 30 * 86400000).toISOString(),
+          titoloStudio: b.titolo_studio || "Vedi bando",
+          inpaId: inpaIdFrom(b.link_pagina_ufficiale),
+          fonte, pdf: b.link_bando || "",
+          subjects: detectSubjects(fullText),
+          affinita: affinityFor(b.titolo || "", b.titolo_studio || ""),
+          km: d.km, min: d.min, fascia: d.fascia, stima: d.stima,
+          storico: !!expired,
+          statoNota: expired ? "Scaduto il " + new Date(scad).toLocaleDateString("it-IT") + " (rilevato dal live sync)" : undefined
+        });
+      }
+    } else {
+      sources.push({ name: "Catalogo bandi Sardegna (JSON pubblico, fallback)", status: "errore", usable: false,
+        note: catRes[0].status === "rejected" ? String(catRes[0].reason).slice(0, 120) : "Risposta non valida" });
+    }
   }
 
   // 3) Merge baseline + live senza duplicati (doppia chiave: inPA id, poi ente+scadenza)

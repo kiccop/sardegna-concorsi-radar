@@ -45,13 +45,16 @@ vercel inspect <url>      # dettaglio di un deployment
 
 ## Anteprima locale prima di pubblicare
 - **Solo frontend (baseline):** apri `index.html` nel browser — funziona anche offline.
-- **Con API live:** `vercel dev` (avvia il server locale con la serverless function).
+- **Con API live:** `npm run dev:local` (server Node minimo su `http://localhost:4173`, senza dipendenze) oppure `vercel dev`.
+- **Controllo API:** `npm run audit:api` stampa bandi attivi, duplicati, distanze e scarti per regola.
 
 ## Aggiornare i dati del radar
-- I dati si aggiornano **da soli** ogni giorno (cron) e all'apertura dell'app se l'ultimo sync è >20h.
+- I dati si aggiornano **da soli** ogni giorno (cron) e all'apertura dell'app se mancano dati locali o l'ultimo sync è >20h.
+- Fonte primaria: **API pubblica inPA** (`/concorsi-smart/api/concorso-public-area/search-better`, `regioneId=14`, `status=["OPEN"]`) — **nessun SPID/CIE**. Fallback: catalogo pubblico concorsando.
 - Per forzare un aggiornamento immediato dei dati: nell'app, sezione **Sync / +Nuovo → "Sincronizza ora"**.
 - Per aggiungere un bando manualmente: sezione **Sync → Analizzatore Manuale** (lo Scudo lo verifica prima di inserirlo).
 - La **baseline verificata** è embedded in `index.html` e `api/radar.js`: se modifichi i bandi strutturali, aggiorna entrambi i file.
+- Se cambi `index.html`, **incrementa `VERSION` in `sw.js`**: la navigazione è network-first, ma il bump forza la pulizia delle cache vecchie sui client già installati.
 
 ## Aggiornare la tabella distanze (tutti i 377 comuni)
 La tabella è generata, non scritta a mano:

@@ -1,6 +1,6 @@
 {
   "name": "sardegna-concorsi-radar",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "private": true,
   "description": "SardegnaConcorsi Radar — PWA di monitoraggio concorsi pubblici in Sardegna con Scudo Tempo Indeterminato, origine San Sperate (SU).",
   "type": "module",
@@ -9,9 +9,11 @@
   },
   "scripts": {
     "dev": "vercel dev",
+    "dev:local": "node scripts/dev-server.mjs",
     "start": "vercel dev",
     "distances:build": "node scripts/build-distances.mjs",
     "distances:apply": "node scripts/apply-distances.mjs",
-    "test:api": "node scripts/test-api.mjs"
+    "test:api": "node scripts/test-api.mjs",
+    "audit:api": "node scripts/audit-api.mjs"
   }
 }

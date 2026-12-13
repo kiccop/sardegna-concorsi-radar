@@ -29,9 +29,9 @@ PWA professionale di monitoraggio dei **concorsi pubblici in Sardegna** (comunal
 ```
 sardegna-concorsi-radar/
 ├── index.html        # Frontend completo: HTML5 + CSS3 + Vanilla JS ES6+. ZERO dipendenze CDN.
-├── api/radar.js      # Serverless Vercel (Node 20+ ESM, zero npm): fetch con AbortController 7s,
-│                     #   Scudo lato server, calcolo km, merge live+baseline senza duplicati.
-├── sw.js             # Service worker: shell offline cache-first, API network-first.
+├── api/radar.js      # Serverless Vercel (Node 20+ ESM, zero npm): API pubblica inPA + fallback
+│                     #   catalogo concorsando, Scudo lato server, km, merge live+baseline.
+├── sw.js             # Service worker: navigazione network-first, asset cache-first, API network-first.
 ├── vercel.json       # Cron giornaliero + edge caching + header di sicurezza.
 ├── package.json      # "type": "module", engines node >=20, nessuna dipendenza.
 └── README.md
@@ -44,12 +44,13 @@ sardegna-concorsi-radar/
 
 ### Backend & aggiornamento dati (mai perdere un concorso)
 1. **Cron Vercel gratuito**: `0 7 * * *` → ogni giorno alle **08:00 italiane** (07:00 UTC; in ora legale CEST le 09:00 — il schedule richiesto è mantenuto).
-2. `api/radar.js` tenta l'**API pubblica inPA** (`portale.inpa.gov.it`, oggi ad accesso autenticato SPID/CIE: l'esito è riportato in `sources` per trasparenza) e usa come fonte live strutturata il **catalogo pubblico dei bandi Sardegna** (`wp-json/filtribandi/v1/bandi/?regione=12399`), che per ogni bando espone descrizione integrale, scadenza, posti, titolo di studio e i **link ufficiali inPA + PDF del bando**.
-3. Lo **Scudo** viene applicato lato server (e ri-applicato lato client per difesa in profondità); ogni scarto è registrato con motivo e fonte.
-4. I risultati live sono **fusi con la baseline verificata senza duplicati** (chiave: `concorso_id` inPA, fallback ente+scadenza normalizzati).
-5. **Edge caching**: `Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600`.
-6. **Auto-sync client**: all'apertura (e al ritorno online/visibilità), se l'ultimo sync è più vecchio di **20 ore**, l'app risincronizza da sola. Pulsante "Sincronizza ora" nella sezione Sync.
-7. **Notifiche locali** opzionali: avvisi per le scadenze entro 3 giorni (una volta al giorno per bando).
+2. `api/radar.js` interroga la **ricerca pubblica di inPA** (`concorsi-smart/api/concorso-public-area/search-better`, `regioneId=14`, stato `Aperto`) **senza SPID/CIE**: restituisce i bandi aperti in Sardegna con ente, sedi, scadenza, posti, descrizione e link al dettaglio ufficiale. Se inPA non risponde, usa come fallback il **catalogo pubblico concorsando** (`wp-json/filtribandi/v1/bandi/?regione=12399`).
+3. Sono esclusi e conteggiati in `sources`: bandi **nazionali/multi-regione** senza una sede sarda specifica, categorie non pertinenti (mobilità interna, OIV, scelta sede, incarichi a professionisti) e sedi fuori Sardegna.
+4. Lo **Scudo** viene applicato lato server (e ri-applicato lato client per difesa in profondità); ogni scarto è registrato con motivo e fonte.
+5. I risultati live sono **fusi con la baseline verificata senza duplicati** (chiave: `concorso_id` inPA, fallback ente+scadenza normalizzati).
+6. **Edge caching**: `Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600`.
+7. **Auto-sync client**: all'apertura (e al ritorno online/visibilità) sincronizza se non ci sono dati locali o se l'ultimo sync è più vecchio di **20 ore**. Gli item live sono persistiti in `localStorage`, quindi restano visibili anche dopo un reload o offline. Pulsante "Sincronizza ora" nella sezione Sync.
+8. **Notifiche locali** opzionali: avvisi per le scadenze entro 3 giorni (una volta al giorno per bando).
 
 ## 🚀 Deploy in produzione (GitHub + Vercel)
 
@@ -81,12 +82,15 @@ Sviluppo locale con API: `npx vercel dev` (oppure apri `index.html` direttamente
 1. Mobilità ex art.30 D.Lgs 165/2001, progressioni verticali, scavalchi, comandi, selezioni riservate a personale già in servizio;
 2. Tempo determinato / a termine (inclusi PNRR a termine, art.90 e art.110 TUEL, sostituzioni, stagionali);
 3. Co.Co.Co., collaborazioni coordinate, P.IVA, incarichi autonomi/occasionali;
-4. Borse di studio, assegni di ricerca, dottorati, tirocini/stage.
-5. Testo senza contratto dichiarato → **non inserito automaticamente**: richiede verifica manuale confermata dall'utente.
+4. Borse di studio, assegni di ricerca, dottorati, tirocini/stage;
+5. Procedure di **stabilizzazione** o riservate a lavoratori interni/categorie protette;
+6. **Avvisi di prova / scorrimento di graduatorie** (non sono nuove candidature);
+7. **Licenze e autorizzazioni** (es. licenze taxi): non sono assunzioni;
+8. Testo senza contratto dichiarato → **non inserito automaticamente**: richiede verifica manuale confermata dall'utente.
 
-## 📌 Baseline verificata (13/12/2026)
+## 📌 Stato al 13/12/2026 (live inPA + baseline)
 
-Attivi a tempo indeterminato: Cagliari GPG armate (8 posti, scad. 18/12 h12), Palau istr. amm. (24/12), Trinità d'Agultu istr. amm. + vigilanza (03/01/2027), CIP Sassari ragioniere (03/01, titolo AFM/SIA), Olbia funz. amm-contabile (31/12, richiede laurea). Benchmark storici: Decimoputzu (14 km!), Cagliari informatici, Sant'Antioco. Registro scarti: 18 avvisi verificati (TD, mobilità, riserve interne) con link alle fonti.
+**16 bandi attivi** (15 dalla ricerca pubblica inPA + 1 baseline), **5 accessibili col titolo IPSIA** (Palau, Trinità d'Agultu ×2, Villanova Monteleone, Pula), **46 scarti** registrati con motivo. Benchmark storici: Decimoputzu (14 km), Cagliari informatici, Sant'Antioco. La lista live include anche bandi ⛔ non accessibili col diploma (laurea/AFAM) come benchmark di studio.
 
 > ⚠️ **Disclaimer**: i dati della baseline sono stati verificati alla data indicata su fonti pubbliche (inPA, siti istituzionali, albo pretorio). Per ogni dettaglio vincolante fa **sempre** fede il bando ufficiale linkato in ogni scheda. Il radar è uno strumento di monitoraggio e studio, non una fonte sostitutiva.
 

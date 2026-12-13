@@ -591,8 +591,14 @@ function distanceFor(comune, prov){
 
 /* ---------------- SCUDO DI FILTRAGGIO FERREO ---------------- */
 const SHIELD_RULES = [
-  {id:"mobilita", re:/mobilit[àa]|passaggio diretto|art\.?\s*30\s*(del|d\.?lgs)|progressione verticale|scavalco|comando\b|riservat[ao]\s+(a[l]?\s+)?(personale|dipendenti|docenti|interni)|personale\s+(gi[àa]\s+)?in servizio|riservata\s+al\s+personale|essere\s+(in servizio|dipendente|docente)|docenti\s+a\s+tempo\s+indeterminato|gi[àa]\s+in servizio/i,
+  {id:"mobilita", re:/mobilit[àa]|passaggio diretto|art\.?\s*30\s*(del|d\.?lgs)|progressione verticale|scavalco|comando\b|riservat[ao]\s+(a[l]?\s+)?(personale|dipendenti|docenti|interni)|personale\s+(gi[àa]\s+)?in servizio|riservata\s+al\s+personale|essere\s+(in servizio|dipendente|docente)|docenti\s+a\s+tempo\s+indeterminato|gi[àa]\s+in servizio|concorso[^.]{0,60}\binterni\b/i,
    label:"Mobilità / riservata a dipendenti PA", why:"Riservata a chi è già dipendente PA: non accessibile dall'esterno."},
+  {id:"stabilizzazione", re:/stabilizzazione|procedura\s+riservata|avviso\s+riservato|riservat[ao]\s+(ai|a[l]?|alle?|agli)\s+(lavorator|dipendenti|personale|interni|categorie)|riservat[ao]\s+esclusivamente/i,
+   label:"Procedura riservata / stabilizzazione", why:"Riservata a lavoratori già in servizio o a categorie interne: non è un concorso pubblico aperto a tutti."},
+  {id:"graduatorie", re:/ricerca\s+graduatorie|utilizzo\s+(di\s+)?graduatorie|scorrimento\s+(di\s+)?graduator|avviso\s+integrativo|prova\s+pratica|prove\s+orali/i,
+   label:"Avviso / graduatoria (non nuova candidatura)", why:"Avviso di prova o scorrimento di graduatoria: riguarda candidati già ammessi, non è una nuova candidatura."},
+  {id:"licenze", re:/licenz[ae]\s+(per\s+)?taxi|licenz[ae]\s+taxi|licenz[ae]\s+autopubblica/i,
+   label:"Licenza / autorizzazione (non assunzione)", why:"Rilascio di licenze o autorizzazioni: non è un rapporto di lavoro."},
   {id:"td", re:/tempo\s+determinato|a\s+termine|contratto\s+di\s+(lavoro\s+)?durata|della\s+durata\s+di\s+\d+\s*(mesi|anno|anni)|\d+\s*mesi\s*(prorogabil|salvo)|art\.?\s*(90|110)\s*(del|d\.?lgs|tuel)|sostituzione\s+(di\s+)?personale|stagionale|supplenza|incarico\s+a\s+tempo/i,
    label:"Tempo Determinato / a termine", why:"Contratto a termine (TD, PNRR a termine, art.90/110 TUEL, sostituzioni): viola il requisito di stabilità."},
   {id:"cococo", re:/co\.?co\.?co\.?|collaborazione\s+coordinata|partita\s+iva|lavoro\s+autonomo|prestazione\s+occasionale|incarico\s+professionale|libero\s+professionista/i,
@@ -603,8 +609,8 @@ const SHIELD_RULES = [
 function shieldCheck(text){
   let t = String(text||"");
   // normalizza le varianti reali dei bandi: "tempo pieno e indeterminato", "tempo indeterminato e pieno", ecc.
-  t = t.replace(/tempo\s+(pieno|parziale)\s+(e|ed)\s+indeterminato/gi,"tempo indeterminato")
-       .replace(/tempo\s+indeterminato\s+(e|ed)\s+(pieno|parziale)/gi,"tempo indeterminato");
+  t = t.replace(/tempo\s+(pieno|parziale)\s+(e|ed)?\s*indeterminato/gi,"tempo indeterminato")
+       .replace(/tempo\s+indeterminato\s+(e|ed)?\s*(pieno|parziale)/gi,"tempo indeterminato");
   for(const r of SHIELD_RULES){
     if(r.re.test(t)) return {pass:false, rule:r.id, label:r.label, why:r.why};
   }
@@ -891,11 +897,11 @@ function detectFamily(it){
   if(/assistente sociale|servizio sociale/.test(t)) return "sociale";
   if(/docente|educator|insegnante/.test(t)) return "docente";
   if(/infermier|sanitar|oss\b|medico/.test(t)) return "sanitario";
+  if(/geometr|tecnic/.test(t)) return "tecnico";
   if(/amministrativ/.test(t) && /contabil/.test(t)) return "ammcont";
   if(/contabil|bilancio|tribut|finanziar/.test(t)) return "ammcont";
   if(/amministrativ|collaboratore|istruttore|segret|protocollo|demograf/.test(t)) return "amm";
   if(/bibliotec|cultur|archiv/.test(t)) return "culturale";
-  if(/geometr|tecnic/.test(t)) return "tecnico";
   if(/operatore|operatori|esecutore|ausiliari/.test(t)) return "operatore";
   return "amm";
 }
@@ -962,7 +968,7 @@ function eligibilityFor(it, p){
       if(p.diplomaClass==="ipsia") return {status:"verify",label:"Equipollenza da verificare",note:"Richiesto perito elettronico/elettrotecnico. Il tuo IPSIA 'Tecnico industrie elettriche/elettroniche' ha equipollenza Tabella H DPR 253/1970 al perito industriale elettrotecnico/elettronico SOLO per ex carriere di concetto (Area Istruttori), ma l'applicazione è contestata (Consiglio di Stato: caso per caso). Verifica il bando e fatti confermare l'equipollenza dall'ente."};
       return {status:"verify",label:"Verifica bando",note:"Profilo tecnico elettronico: verifica l'ammissione del tuo titolo."};
     }
-    if(p.level==="diploma"||p.level==="laurea") return {status:"ok",label:"Accessibile",note:"Diploma valido; verifica l'indirizzo tecnico specifico nel bando."};
+    if(p.level==="diploma") return {status:"verify",label:"Verifica indirizzo tecnico",note:"Profilo tecnico senza indirizzo di diploma dichiarato nel testo sintetico: verifica nel bando se è ammesso un qualsiasi diploma quinquennale o serve un indirizzo specifico (geometra, elettronico, ecc.)."};
   }
   if(fam.qualifica)
     return {status:"verify", label:"Verifica qualifica", note:"Accessibile col titolo, ma serve qualifica professionale specifica inerente al profilo (per GPG: nomina prefettizia ex art.138 TULPS + porto d'armi). Verifica il bando."};
@@ -1048,10 +1054,10 @@ const LS = {
   get(k, def){ try{ const v = localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
-const K = {prog:"scr.progress.v1", manual:"scr.manual.v1", shield:"scr.shieldExtra.v1", quiz:"scr.quiz.v1", meta:"scr.meta.v1"};
+const K = {prog:"scr.progress.v1", manual:"scr.manual.v1", shield:"scr.shieldExtra.v1", quiz:"scr.quiz.v1", meta:"scr.meta.v1", items:"scr.items.v1"};
 
 const S = {
-  items: [], shield: [], manual: LS.get(K.manual, []), shieldExtra: LS.get(K.shield, []),
+  items: LS.get(K.items, []), shield: [], manual: LS.get(K.manual, []), shieldExtra: LS.get(K.shield, []),
   progress: LS.get(K.prog, {}), quiz: LS.get(K.quiz, {answered:0, correct:0, byItem:{}}),
   meta: LS.get(K.meta, {lastSync:0, syncOk:false, isee:null, notif:false, notified:{}}),
   selected: null, filter: "attivi", q: "", view: "lista", bonusFilter: "tutti",
@@ -1324,10 +1330,10 @@ function renderSync(){
       <div class="kpi"><span>Stato fonte</span><b class="${m.syncOk?"green":""}" style="font-size:13px">${m.syncOk?"✅ Live OK":"⚠️ Baseline locale"}</b></div>
     </div>
     <p style="font-size:13px;color:var(--mut);margin-top:10px">
-      <b>Aggiornamento garantito ogni giorno:</b> il Cron Job di Vercel interroga le fonti alle <b>08:00 italiane</b> (0 7 * * * UTC),
+      <b>Aggiornamento garantito ogni giorno:</b> il Cron Job di Vercel interroga la <b>ricerca pubblica di inPA</b> (Sardegna, bandi aperti, senza SPID/CIE) alle <b>08:00 italiane</b> (0 7 * * * UTC),
       applica lo Scudo lato server e cachea il JSON per 30 min (stale-while-revalidate 1h).
-      Inoltre questa app, quando la apri, se l'ultimo sync è più vecchio di 20 ore, risincronizza automaticamente.
-      In offline resta sempre attiva la baseline verificata del ${BASELINE_VERSION}.
+      Inoltre questa app, quando la apri, risincronizza automaticamente se non ha ancora dati live o se l'ultimo sync è più vecchio di 20 ore.
+      In offline restano visibili gli ultimi dati sincronizzati e la baseline verificata del ${BASELINE_VERSION}.
     </p>
     <div class="btn-row">
       <button class="btn primary" data-action="sync-now" ${S.syncing?"disabled":""}>${S.syncing?"⏳ Sincronizzo…":"🔄 Sincronizza ora"}</button>
@@ -1499,10 +1505,13 @@ async function syncNow(silent){
     data.items.forEach(it => {
       if(it.storico){ clean.push(it); return; }
       const v = shieldCheck((it.contratto||"")+" "+(it.titolo||"")+" "+(it.descrizione||""));
-      if(v.pass || /indeterminato/i.test(it.contratto||"")) clean.push(it);
+      // il contratto TI dichiarato dal server non deve scavalcare una regola esplicita
+      // (stabilizzazione, mobilità, TD): solo l'esito "verify" può essere recuperato.
+      if(v.pass || (v.rule === "verify" && /indeterminato/i.test(it.contratto||""))) clean.push(it);
       else S.liveDiscards.push({ente:it.ente, titolo:it.titolo, rule:v.rule, label:v.label, why:v.why, fonte:it.fonte, data:new Date().toISOString().slice(0,10)});
     });
     S.items = clean.filter(x=>!x.storico);
+    LS.set(K.items, S.items);
     S.liveDiscards = (data.shield && data.shield.discarded ? data.shield.discarded : []).concat(S.liveDiscards);
     // dedup liveDiscards
     const seen = new Set();
@@ -1527,7 +1536,7 @@ function updateSyncStatus(){
 function autoSyncIfStale(){
   if(!navigator.onLine) return;
   if(!location.protocol.startsWith("http")) return;
-  if(Date.now() - (S.meta.lastSync||0) > 20*3600*1000) syncNow(true);
+  if(!S.items.length || Date.now() - (S.meta.lastSync||0) > 20*3600*1000) syncNow(true);
 }
 
 /* ---------------- NOTIFICHE LOCALI ---------------- */
