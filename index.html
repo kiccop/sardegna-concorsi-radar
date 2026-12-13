@@ -386,6 +386,48 @@ textarea.input{min-height:170px;resize:vertical;font-size:13px;line-height:1.5}
       Il profilo <b style="color:var(--ok)">IPSIA Meucci (Cagliari)</b> è quello principale predefinito. La scelta resta salvata su questo dispositivo.
     </p>
     <div id="profileList"></div>
+    <div class="btn-row" style="margin-top:16px"><button class="btn primary" data-action="open-guide">📖 Guida al tuo titolo — cosa puoi fare e dove</button></div>
+  </div>
+</div>
+
+<!-- ============ GUIDE MODAL ============ -->
+<div class="modal-bg" id="guideModal">
+  <div class="modal">
+    <div class="modal-h">
+      <h3>📖 Guida al titolo di studio — eleggibilità verificata</h3>
+      <button class="x-btn" data-action="close-guide">✕</button>
+    </div>
+    <div style="font-size:13.5px;color:#cdd9ea;line-height:1.6">
+      <div class="note green"><b>Il tuo titolo (profilo principale):</b> IPSIA "Tecnico delle Industrie Elettriche ed Elettroniche" — Meucci, Cagliari, 5 anni. È un <b>diploma di istruzione secondaria di secondo grado</b> a tutti gli effetti e consente l'<b>accesso all'università</b>. L'accesso ai concorsi dipende però da cosa richiede il <b>singolo bando</b>.</div>
+
+      <h4 style="color:var(--ok);margin:16px 0 6px;font-size:13px">✅ ACCESSIBILE — requisito "diploma" generico</h4>
+      <p>Concorsi in <b>Area Istruttori (ex cat. C)</b> che richiedono un diploma quinquennale senza specificare l'indirizzo: istruttore amministrativo, amministrativo-contabile, vigilanza/polizia locale, collaboratore, ecc. Il <b>CCNL Funzioni Locali</b> richiede "diploma di scuola secondaria di secondo grado" per l'Area Istruttori. Il tuo IPSIA vale. Accessibili anche i profili da <b>operatore/esecutore</b> (licenza media).</p>
+
+      <h4 style="color:var(--warn);margin:16px 0 6px;font-size:13px">⚠️ NON AUTOMATICO — indirizzo tecnico specifico</h4>
+      <p>Concorsi che richiedono uno <b>specifico diploma tecnico ITIS</b> (perito informatico, elettronico, elettrotecnico, geometra). Punto giuridico chiave: il diploma <b>professionale IPSIA NON è automaticamente equiparato</b> al diploma <b>tecnico ITIS</b> — Consiglio di Stato/CNPI: "titoli ontologicamente differenti"; il DPR 88/2010 (all. D) esclude le corrispondenze professionale↔tecnico. Tre vie possibili:</p>
+      <ol style="margin:8px 0 8px 20px">
+        <li><b>Equipollenza Tabella H, DPR 253/1970</b>: il "Tecnico delle industrie elettriche/elettroniche" è equipollente al perito industriale elettrotecnico/elettronico <b>solo per le ex carriere di concetto (Area Istruttori)</b>. Attenzione: applicazione <b>contestata, caso per caso</b> (Consiglio di Stato). Non farci affidamento senza verifica sul bando.</li>
+        <li><b>Esperienza richiesta dal bando</b>: es. Cagliari istruttore informatico ammette "altro indirizzo + almeno 2 anni di esperienza informatica in PA".</li>
+        <li><b>Laurea assorbente</b> (informatica / ingegneria elettronica-telecomunicazioni).</li>
+      </ol>
+
+      <h4 style="color:var(--bad);margin:16px 0 6px;font-size:13px">⛔ NON ACCESSIBILE col solo diploma</h4>
+      <p>Concorsi che richiedono <b>laurea</b> (Area Funzionari/EQ: funzionario amministrativo, informatico, archivista, assistente sociale, dirigente, ecc.) finché non consegui una laurea. Concorsi da <b>ragioniere con titolo AFM/SIA</b> specifico (diverso dal tuo). GPG: accessibile col titolo ma servono <b>qualifica professionale + nomina prefettizia ex art.138 TULPS + porto d'armi</b>.</p>
+
+      <div class="note"><b>Esempi reali verificati (Sardegna):</b> Comune di Cagliari e Città Metropolitana di Cagliari — istruttore informatico: richiesto diploma a <b>indirizzo informatico</b> (perito informatico / ITIS informatica-telecomunicazioni) o equipollente; in alternativa "altro indirizzo + 2 anni esperienza informatica in PA" o laurea assorbente. Il tuo IPSIA elettrico/elettronico rientra in "altro indirizzo": serve esperienza o laurea, non il solo diploma.</div>
+
+      <div class="note green"><b>Regola d'oro:</b> leggi SEMPRE l'articolo "Requisiti / Titoli di studio" del bando specifico. In caso di dubbio, chiedi conferma all'ente banditore (ufficio assunzioni) o a un legale/CAF prima di presentare domanda. Il radar segnala ✅/⚠️/⛔ per aiutarti, ma fa fede il bando.</div>
+
+      <h4 style="color:var(--acc);margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.6px">Fonti giuridiche</h4>
+      <ul style="margin:0 0 8px 20px;font-size:12.5px;color:var(--mut)">
+        <li>Consiglio di Stato / CNPI — equipollenza titoli professionale vs tecnico (caso per caso)</li>
+        <li>DPR 19 marzo 1970 n. 253, Tabella H (equipollenza per ex carriere di concetto)</li>
+        <li>DPR 15 marzo 2010 n. 88, all. D (confluenza istituti tecnici, esclude corrispondenze professionale)</li>
+        <li>CCNL Comparto Funzioni Locali — declaratorie Area Istruttori / Funzionari</li>
+        <li>Bandi ufficiali inPA: Comune Cagliari e Città Metropolitana Cagliari (istruttori informatici)</li>
+        <li>MIM/MUR — equipollenze/equiparazioni titoli di studio</li>
+      </ul>
+    </div>
   </div>
 </div>
 
@@ -733,7 +775,7 @@ function detectSubjects(text){
 }
 /* ---------------- PROFILI UTENTE (multi-profilo, default: IPSIA Meucci) ---------------- */
 const PROFILES = [
-  {id:"ipsia", short:"IPSIA Meucci (CA)", label:"IPSIA Industria e Artigianato — Meucci, Cagliari (5 anni)", group:"Diplomi professionali", level:"diploma", diplomaClass:"ipsia", tags:["elettrica","elettronica","impianti","manutenzione","tecnico","automazione"], primary:true, desc:"Diploma professionale quinquennale, indirizzo elettrico/elettronico (industria e artigianato). Accesso all'università consentito."},
+  {id:"ipsia", short:"IPSIA Meucci (CA)", label:"IPSIA — Tecnico delle Industrie Elettriche ed Elettroniche (Meucci, Cagliari, 5 anni)", group:"Diplomi professionali", level:"diploma", diplomaClass:"ipsia", tags:["elettrica","elettronica","impianti","manutenzione","tecnico","automazione"], primary:true, desc:"Diploma professionale quinquennale IPSIA (indirizzo elettrico/elettronico). Vale come diploma di scuola secondaria di secondo grado e consente l'accesso all'università. NON automaticamente equiparato ai diplomi tecnici ITIS (perito informatico/elettronico): per i bandi con indirizzo specifico vedi la Guida al titolo."},
   {id:"itis-info", short:"ITIS Informatica", label:"ITIS Informatica e Telecomunicazioni (perito informatico)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"itis-info", tags:["informatica","software","reti","database","tecnico","elettronica"], desc:"Diploma tecnico quinquennale, perito informatico."},
   {id:"itis-elettronica", short:"ITIS Elettronica", label:"ITIS Elettronica ed Elettrotecnica (perito elettronico)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"itis-elettronica", tags:["elettronica","elettrica","tecnico","informatica","automazione","impianti"], desc:"Diploma tecnico quinquennale, perito elettronico/elettrotecnico."},
   {id:"afm", short:"AFM (Ragioniere)", label:"Istituto Tecnico Economico — AFM (ex Ragioniere)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"afm", tags:["contabilita","amministrazione","economia","diritto","bilancio"], desc:"Diploma tecnico economico quinquennale, Amministrazione Finanza e Marketing."},
@@ -811,6 +853,52 @@ function affinityForProfile(it, p){
   return {score: Math.max(5, Math.min(98, score)), note};
 }
 function affinityFor(it){ return affinityForProfile(it, currentProfile()).score; }
+
+/* ---------------- MOTORE DI ELEGGIBILITÀ (verificato su fonti giuridiche) ---------------- */
+function reqLevelOf(it, fam){
+  const ts = String(it.titoloStudio||"").toLowerCase();
+  if(/laurea/.test(ts) && !/diploma/.test(ts)) return "laurea";
+  if(/licenza media|obbligo scolastico/.test(ts)) return "media";
+  return fam.reqLevel||"diploma";
+}
+function eligibilityFor(it, p){
+  const famKey = detectFamily(it);
+  const fam = FAMILIES[famKey]||FAMILIES.amm;
+  const ts = String(it.titoloStudio||"").toLowerCase();
+  const tit = String(it.titolo||"").toLowerCase();
+  const reqLevel = reqLevelOf(it, fam);
+  if(reqLevel==="laurea" && p.level!=="laurea")
+    return {status:"no", label:"Non accessibile", note:"Richiede LAUREA (Area Funzionari/EQ). Con il diploma non puoi partecipare: utile come benchmark di studio di livello superiore."};
+  if(reqLevel==="diploma" && p.level==="media")
+    return {status:"no", label:"Non accessibile", note:"Richiede diploma quinquennale: la licenza media non basta."};
+  const reqDip = fam.reqDiploma || (/afm|sia|ragionier|perito commercial/.test(ts)?["afm","sia","ragioniere"]:(/geometr|costruzioni ambiente/.test(ts)?["cat"]:null));
+  if(reqDip && p.level==="diploma" && !reqDip.includes(p.diplomaClass))
+    return {status:"no", label:"Titolo non compatibile", note:"Il bando richiede un titolo specifico ("+reqDip.join("/")+") diverso dal tuo. Verifica eventuali equiparazioni esplicite nel bando."};
+  if(famKey==="info"){
+    if(p.level==="laurea") return {status:"ok", label:"Accessibile", note:"Laurea assorbente in ambito informatico/ingegneristico: verifica le classi di laurea ammesse dal bando."};
+    if(["itis-info","sia"].includes(p.diplomaClass)) return {status:"ok", label:"Accessibile", note:"Diploma a indirizzo informatico compatibile ✓."};
+    if(["ipsia","itis-elettronica"].includes(p.diplomaClass))
+      return {status:"verify", label:"Verifica bando", note:"Il bando richiede indirizzo INFORMATICO. Il tuo titolo è elettrico/elettronico: NON automaticamente equiparato al perito informatico (l'equipollenza Tabella H DPR 253/70 copre elettrotecnico/elettronico, non informatico). Vie: (a) 'altro indirizzo + esperienza informatica in PA' se previsto (es. Cagliari: 2 anni); (b) laurea assorbente."};
+    return {status:"verify", label:"Verifica bando", note:"Profilo informatico: verifica nel bando se il tuo titolo è ammesso o serve esperienza/laurea."};
+  }
+  if(famKey==="tecnico"){
+    if(/geometr|costruzioni ambiente|edil/.test(ts)){
+      if(p.diplomaClass==="cat"||p.level==="laurea") return {status:"ok",label:"Accessibile",note:"Titolo tecnico compatibile ✓."};
+      return {status:"no",label:"Titolo non compatibile",note:"Richiede geometra/CAT o laurea tecnica."};
+    }
+    if(/elettron|elettrotec|elettric/.test(ts) || /elettron|elettrotec|elettric/.test(tit)){
+      if(["itis-elettronica","laurea-ing","laurea-info"].includes(p.diplomaClass)) return {status:"ok",label:"Accessibile",note:"Titolo elettronico/elettrotecnico compatibile ✓."};
+      if(p.diplomaClass==="ipsia") return {status:"verify",label:"Equipollenza da verificare",note:"Richiesto perito elettronico/elettrotecnico. Il tuo IPSIA 'Tecnico industrie elettriche/elettroniche' ha equipollenza Tabella H DPR 253/1970 al perito industriale elettrotecnico/elettronico SOLO per ex carriere di concetto (Area Istruttori), ma l'applicazione è contestata (Consiglio di Stato: caso per caso). Verifica il bando e fatti confermare l'equipollenza dall'ente."};
+      return {status:"verify",label:"Verifica bando",note:"Profilo tecnico elettronico: verifica l'ammissione del tuo titolo."};
+    }
+    if(p.level==="diploma"||p.level==="laurea") return {status:"ok",label:"Accessibile",note:"Diploma valido; verifica l'indirizzo tecnico specifico nel bando."};
+  }
+  if(fam.qualifica)
+    return {status:"verify", label:"Verifica qualifica", note:"Accessibile col titolo, ma serve qualifica professionale specifica inerente al profilo (per GPG: nomina prefettizia ex art.138 TULPS + porto d'armi). Verifica il bando."};
+  if(p.level==="laurea") return {status:"ok",label:"Accessibile",note:"Laurea posseduta: requisito minimo (diploma) soddisfatto ✓."};
+  return {status:"ok",label:"Accessibile",note:"Diploma quinquennale valido per l'accesso (Area Istruttori, requisito generico) ✓."};
+}
+function eligibilityForCurrent(it){ return eligibilityFor(it, currentProfile()); }
 
 /* ---------------- BONUS ISEE < 20.000 (verificati 2026) ---------------- */
 const BONUSES = [
@@ -983,6 +1071,7 @@ function renderList(){
     const expired = isExpired(it);
     const urg = it.storico||expired ? "grey" : (dl<=7?"red":"green");
     const aff = affinityFor(it);
+    const elig = eligibilityForCurrent(it);
     const sel = S.selected===it.id ? " sel":"";
     const st = it.storico||expired;
     return `<div class="card${sel}${st?" storico":""}" data-action="select-item" data-id="${esc(it.id)}">
@@ -992,6 +1081,7 @@ function renderList(){
       <div class="card-meta">
         <span class="tag f${d.fascia}">F${d.fascia} · ${d.km} km${d.stima?"*":""}</span>
         <span class="tag ti">TI ✓</span>
+        <span class="tag" style="background:${elig.status==='ok'?'rgba(46,230,168,.14)':elig.status==='no'?'rgba(255,84,112,.14)':'rgba(255,200,87,.14)'};color:${elig.status==='ok'?'var(--ok)':elig.status==='no'?'var(--bad)':'var(--warn)'}" title="Eleggibilità col tuo profilo">${elig.status==='ok'?'✅ accessibile':elig.status==='no'?'⛔ non accessibile':'⚠️ verifica'}</span>
         ${it.live?'<span class="tag live">LIVE</span>':""}
         ${it.manual?'<span class="tag man">MANUALE</span>':""}
         ${st?'<span class="tag hist">BENCHMARK</span>':""}
@@ -1025,6 +1115,7 @@ function detailHTML(it){
   const st = it.storico||isExpired(it);
   const affRes = affinityForProfile(it, currentProfile());
   const aff = affRes.score;
+  const elig = eligibilityForCurrent(it);
   const checks = checklistFor(it);
   const prog = S.progress[it.id]||{};
   const done = checks.filter((_,i)=>prog[i]).length;
@@ -1044,6 +1135,7 @@ function detailHTML(it){
     </div>
   </div>
   ${st&&it.statoNota?`<div class="note">📚 ${esc(it.statoNota)}</div>`:""}
+  <div class="note ${elig.status==='ok'?'green':elig.status==='no'?'red':''}"><b>${elig.status==='ok'?'✅':elig.status==='no'?'⛔':'⚠️'} Eleggibilità — ${esc(elig.label)}</b> <span style="color:var(--mut)">(${esc(currentProfile().short)})</span><br>${esc(elig.note)} <button class="btn" style="padding:3px 10px;font-size:11px;margin-left:6px" data-action="open-guide">📖 Guida al titolo</button></div>
   <div class="kpis">
     <div class="kpi"><span>Distanza da San Sperate</span><b class="cyan">${d.km} km${d.stima?" (stima)":""}</b></div>
     <div class="kpi"><span>Tempo in auto</span><b>🚗 ~${d.min} min</b></div>
@@ -1463,6 +1555,8 @@ document.addEventListener("click", e => {
     case "close-shield": document.getElementById("shieldModal").classList.remove("open"); break;
     case "open-profile": renderProfile(); document.getElementById("profileModal").classList.add("open"); break;
     case "close-profile": document.getElementById("profileModal").classList.remove("open"); break;
+    case "open-guide": document.getElementById("profileModal").classList.remove("open"); document.getElementById("guideModal").classList.add("open"); break;
+    case "close-guide": document.getElementById("guideModal").classList.remove("open"); break;
     case "set-profile":
       S.profile = el.dataset.p; S.meta.profile = S.profile; LS.set(K.meta,S.meta);
       document.getElementById("profileModal").classList.remove("open");
@@ -1549,7 +1643,8 @@ document.addEventListener("change", e => {
 document.getElementById("searchBox").addEventListener("input", e => { S.q = e.target.value; renderList(); });
 document.getElementById("shieldModal").addEventListener("click", e => { if(e.target.id==="shieldModal") e.currentTarget.classList.remove("open"); });
 document.getElementById("profileModal").addEventListener("click", e => { if(e.target.id==="profileModal") e.currentTarget.classList.remove("open"); });
-document.addEventListener("keydown", e => { if(e.key==="Escape"){ document.getElementById("shieldModal").classList.remove("open"); document.getElementById("profileModal").classList.remove("open"); document.getElementById("bonusOverlay").classList.remove("open"); } });
+document.getElementById("guideModal").addEventListener("click", e => { if(e.target.id==="guideModal") e.currentTarget.classList.remove("open"); });
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ document.getElementById("shieldModal").classList.remove("open"); document.getElementById("profileModal").classList.remove("open"); document.getElementById("guideModal").classList.remove("open"); document.getElementById("bonusOverlay").classList.remove("open"); } });
 
 /* ---------------- PWA: ICONA CANVAS + MANIFEST BLOB ---------------- */
 let ICON_192 = null;

@@ -12,6 +12,7 @@ PWA professionale di monitoraggio dei **concorsi pubblici in Sardegna** (comunal
 |---|---|
 | **Timeline & filtri** | Ordine cronologico per scadenza, semaforo d'urgenza (🔴 ≤7 gg, 🟢 >7 gg), ricerca istantanea, pillole: Tutti gli attivi · Entro 25 km · Sud Sardegna <60 km · Top Match profilo · Benchmark storici |
 | **Selettore profilo 🎓** | 19 titoli di studio (IPSIA Meucci default, ITIS, AFM/SIA, CAT, licei, lauree…). Affinità ed eleggibilità ricalcolate per profilo; i bandi non compatibili col titolo sono segnalati in rosso |
+| **Motore di eleggibilità ✅⚠️⛔** | Per ogni bando e profilo: Accessibile (diploma generico), Verifica bando (indirizzo tecnico specifico / equipollenza Tabella H DPR 253/70 / esperienza), Non accessibile (laurea o titolo specifico). Include una **Guida al titolo** con fonti giuridiche (CNPI, Consiglio di Stato, DPR 253/1970, DPR 88/2010, CCNL, bandi reali) |
 | **Fasce chilometriche** | Distanza stradale e minuti d'auto da San Sperate per ogni bando: F1 <15 km · F2 <30 km (Cagliari+hinterland) · F3 <60 km (Sud Sardegna) · F4 resto regione |
 | **Scudo trasparente** | Badge 🛡 nell'header + modale con il registro completo degli scarti (TD, PNRR a termine, Co.Co.Co., P.IVA, borse, mobilità/progressioni riservate), ognuno con motivo e fonte verificabile |
 | **Scheda strategica** | KPI (km/min, contratto verificato, posti, affinità %, fonte ufficiale), paragrafo "Cosa Studiare / Come Prepararsi" calibrato sul profilo, checklist persistente con barra di progresso (localStorage) |
