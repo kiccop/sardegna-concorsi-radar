@@ -14,6 +14,8 @@ PWA professionale di monitoraggio dei **concorsi pubblici in Sardegna** (comunal
 | **Selettore profilo 🎓** | 19 titoli di studio (IPSIA Meucci default, ITIS, AFM/SIA, CAT, licei, lauree…). Affinità ed eleggibilità ricalcolate per profilo; i bandi non compatibili col titolo sono segnalati in rosso |
 | **Motore di eleggibilità ✅⚠️⛔** | Per ogni bando e profilo: Accessibile (diploma generico), Verifica bando (indirizzo tecnico specifico / equipollenza Tabella H DPR 253/70 / esperienza), Non accessibile (laurea o titolo specifico). Include una **Guida al titolo** con fonti giuridiche (CNPI, Consiglio di Stato, DPR 253/1970, DPR 88/2010, CCNL, bandi reali) |
 | **Badge ✅ accessibili** | Nell'header, accanto allo Scudo, il **contatore live dei bandi attivi accessibili col titolo selezionato**; si aggiorna al cambio profilo e con un click filtra la lista (pillola "Accessibili col mio titolo" attiva) |
+| **Aggiornamento sicuro** | Pulsante **“Aggiorna ora (forza)”** nella sezione Sync: bypassa la cache CDN (`?refresh=1` → `Cache-Control: no-store`), cooldown di 60 s, esito con conteggi (attivi · accessibili · scarti). È solo **lettura di dati pubblici**: nessuna credenziale SPID/CIE viene chiesta, salvata o inviata |
+| **Tasto Home ⌂** | Nell'header compare **⌂ Home** in tutte le sezioni diverse dalla lista (Strategia, Quiz, Sync): riporta subito alla timeline dei bandi |
 | **Fasce chilometriche** | Distanza **stradale reale** (routing OSRM) e minuti d'auto da San Sperate per **tutti i 377 comuni della Sardegna**: F1 <15 km · F2 <30 km (Cagliari+hinterland) · F3 <60 km (Sud Sardegna) · F4 resto regione. Tabella generata da `scripts/build-distances.mjs` e mantenuta identica tra frontend e API |
 | **Scudo trasparente** | Badge 🛡 nell'header + modale con il registro completo degli scarti (TD, PNRR a termine, Co.Co.Co., P.IVA, borse, mobilità/progressioni riservate), ognuno con motivo e fonte verificabile |
 | **Scheda strategica** | KPI (km/min, contratto verificato, posti, affinità %, fonte ufficiale), paragrafo "Cosa Studiare / Come Prepararsi" calibrato sul profilo, checklist persistente con barra di progresso (localStorage) |
@@ -34,6 +36,7 @@ sardegna-concorsi-radar/
 ├── sw.js             # Service worker: navigazione network-first, asset cache-first, API network-first.
 ├── vercel.json       # Cron giornaliero + edge caching + header di sicurezza.
 ├── package.json      # "type": "module", engines node >=20, nessuna dipendenza.
+├── DEVELOPMENT.md    # Registro sviluppi passati/futuri, decisioni tecniche, backlog.
 └── README.md
 ```
 
@@ -49,7 +52,7 @@ sardegna-concorsi-radar/
 4. Lo **Scudo** viene applicato lato server (e ri-applicato lato client per difesa in profondità); ogni scarto è registrato con motivo e fonte.
 5. I risultati live sono **fusi con la baseline verificata senza duplicati** (chiave: `concorso_id` inPA, fallback ente+scadenza normalizzati).
 6. **Edge caching**: `Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600`.
-7. **Auto-sync client**: all'apertura (e al ritorno online/visibilità) sincronizza se non ci sono dati locali o se l'ultimo sync è più vecchio di **20 ore**. Gli item live sono persistiti in `localStorage`, quindi restano visibili anche dopo un reload o offline. Pulsante "Sincronizza ora" nella sezione Sync.
+7. **Auto-sync client**: all'apertura (e al ritorno online/visibilità) sincronizza se non ci sono dati locali o se l'ultimo sync è più vecchio di **20 ore**. Gli item live sono persistiti in `localStorage`, quindi restano visibili anche dopo un reload o offline. Nella sezione Sync il pulsante **“Aggiorna ora (forza)”** richiede dati freschi al server (bypass cache, max 1 volta al minuto).
 8. **Notifiche locali** opzionali: avvisi per le scadenze entro 3 giorni (una volta al giorno per bando).
 
 ## 🚀 Deploy in produzione (GitHub + Vercel)

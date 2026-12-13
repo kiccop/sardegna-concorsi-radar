@@ -1,6 +1,6 @@
 {
   "name": "sardegna-concorsi-radar",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "SardegnaConcorsi Radar — PWA di monitoraggio concorsi pubblici in Sardegna con Scudo Tempo Indeterminato, origine San Sperate (SU).",
   "type": "module",

@@ -333,6 +333,10 @@ export default async function handler(req, res) {
   const sources = [];
   const discarded = [];
   let liveItems = [];
+  const forceRefresh = (() => {
+    try { return new URL(req.url || "/", "http://localhost").searchParams.get("refresh") === "1"; }
+    catch { return false; }
+  })();
 
   // 1) inPA — API pubblica del portale (nessun SPID): fonte primaria ufficiale
   // 2) Catalogo concorsando (JSON pubblico): fallback se inPA non risponde
@@ -499,12 +503,14 @@ export default async function handler(req, res) {
     return it;
   });
 
-  res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=3600");
+  res.setHeader("Cache-Control", forceRefresh ? "no-store, max-age=0" : "public, s-maxage=1800, stale-while-revalidate=3600");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("X-Radar-Baseline", BASELINE_VERSION);
+  res.setHeader("X-Radar-Refresh", forceRefresh ? "forced" : "cached");
   return res.status(200).json({
     ok: true,
     generatedAt: new Date().toISOString(),
+    forced: forceRefresh,
     baselineVersion: BASELINE_VERSION,
     origin: ORIGIN,
     elapsedMs: Date.now() - t0,

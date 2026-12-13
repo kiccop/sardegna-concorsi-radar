@@ -59,6 +59,9 @@ header{
 .chip-btn.acc{border-color:rgba(56,225,255,.45);color:var(--acc)}
 .chip-btn.acc .cnt{background:rgba(56,225,255,.16);color:var(--acc);border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800}
 .chip-btn.acc.zero{opacity:.55}
+.home-btn{display:none}
+.home-btn.show{display:inline-flex;border-color:rgba(46,230,168,.5);color:var(--ok)}
+@media(max-width:620px){ .home-btn .hdr-home-txt{display:none} }
 .hdr-bonus-short{display:none}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
 .sync-dot.ok{background:var(--ok)} .sync-dot.warn{background:var(--warn)}
@@ -320,6 +323,7 @@ textarea.input{min-height:170px;resize:vertical;font-size:13px;line-height:1.5}
     <span class="pulse"></span>
     <div>SardegnaConcorsi <span style="color:var(--acc)">Radar</span><small>ORIGINE: SAN SPERATE (SU) · SOLO TEMPO INDETERMINATO</small></div>
   </div>
+  <button class="chip-btn home-btn" id="homeChip" data-action="nav" data-v="lista" title="Torna alla home / lista dei bandi">⌂ <span class="hdr-home-txt">Home</span></button>
   <div class="hdr-spacer"></div>
   <div id="syncStatus"><i class="sync-dot" id="syncDot"></i><span id="syncTxt">Baseline 13/12/2026</span></div>
   <button class="chip-btn" data-action="open-profile" id="profileChip" title="Seleziona il tuo titolo di studio">🎓 <span id="profileChipTxt">IPSIA Meucci (CA)</span> ▾</button>
@@ -1321,6 +1325,8 @@ function renderQuiz(){
 function renderSync(){
   const m = S.meta;
   const last = m.lastSync ? new Date(m.lastSync).toLocaleString("it-IT") : "mai";
+  const st = m.lastStats || null;
+  const src = m.lastSource || "inPA / catalogo pubblico";
   const box = document.getElementById("syncBox");
   box.innerHTML = `
   <div class="section">
@@ -1328,15 +1334,19 @@ function renderSync(){
     <div class="grid2">
       <div class="kpi"><span>Ultimo sync live</span><b style="font-size:13px">${last}</b></div>
       <div class="kpi"><span>Stato fonte</span><b class="${m.syncOk?"green":""}" style="font-size:13px">${m.syncOk?"✅ Live OK":"⚠️ Baseline locale"}</b></div>
+      <div class="kpi"><span>Bandi attivi</span><b>${st?st.active:"—"}</b></div>
+      <div class="kpi"><span>Scarti registrati</span><b>${st?st.discarded:"—"}</b></div>
     </div>
+    <div class="note green" style="margin-top:10px;font-size:12.5px">🔒 <b>Aggiornamento sicuro:</b> l'app fa solo <b>lettura</b> di dati pubblici. Non chiede, non salva e non invia credenziali SPID/CIE. L'aggiornamento manuale bypassa la cache CDN (max 1 volta al minuto).</div>
     <p style="font-size:13px;color:var(--mut);margin-top:10px">
-      <b>Aggiornamento garantito ogni giorno:</b> il Cron Job di Vercel interroga la <b>ricerca pubblica di inPA</b> (Sardegna, bandi aperti, senza SPID/CIE) alle <b>08:00 italiane</b> (0 7 * * * UTC),
+      <b>Automatico:</b> il Cron Job di Vercel interroga la <b>ricerca pubblica di inPA</b> (Sardegna, bandi aperti, senza SPID/CIE) alle <b>08:00 italiane</b> (0 7 * * * UTC),
       applica lo Scudo lato server e cachea il JSON per 30 min (stale-while-revalidate 1h).
-      Inoltre questa app, quando la apri, risincronizza automaticamente se non ha ancora dati live o se l'ultimo sync è più vecchio di 20 ore.
+      L'app risincronizza anche all'apertura se non ha dati live o se l'ultimo sync è più vecchio di 20 ore.
       In offline restano visibili gli ultimi dati sincronizzati e la baseline verificata del ${BASELINE_VERSION}.
+      <br><b>Fonte attiva:</b> ${esc(src)}
     </p>
     <div class="btn-row">
-      <button class="btn primary" data-action="sync-now" ${S.syncing?"disabled":""}>${S.syncing?"⏳ Sincronizzo…":"🔄 Sincronizza ora"}</button>
+      <button class="btn primary" data-action="sync-now" ${S.syncing?"disabled":""}>${S.syncing?"⏳ Aggiorno…":"🔄 Aggiorna ora (forza)"}</button>
       <button class="btn" data-action="export">⬇️ Esporta progressi (JSON)</button>
       <button class="btn" data-action="import-trigger">⬆️ Importa progressi (JSON)</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none">
@@ -1489,13 +1499,22 @@ function importJSON(file){
 }
 
 /* ---------------- LIVE SYNC ---------------- */
-async function syncNow(silent){
+async function syncNow(silent, force){
   if(S.syncing) return;
+  if(force && Date.now() - (S.meta.lastManual || 0) < 60000){
+    if(!silent) toast("⏳ Aggiornamento forzato già eseguito da meno di 1 minuto");
+    return;
+  }
   S.syncing = true; renderSync(); updateSyncStatus();
   try{
     const ctrl = new AbortController();
-    const to = setTimeout(()=>ctrl.abort(), 9000);
-    const r = await fetch("/api/radar", {signal:ctrl.signal, headers:{"Accept":"application/json"}});
+    const to = setTimeout(()=>ctrl.abort(), 12000);
+    const url = "/api/radar" + (force ? "?refresh=1&t=" + Date.now() : "");
+    const r = await fetch(url, {
+      signal: ctrl.signal,
+      cache: force ? "no-store" : "default",
+      headers: { "Accept": "application/json", "Cache-Control": force ? "no-cache" : "default" }
+    });
     clearTimeout(to);
     if(!r.ok) throw new Error("HTTP "+r.status);
     const data = await r.json();
@@ -1517,8 +1536,15 @@ async function syncNow(silent){
     const seen = new Set();
     S.liveDiscards = S.liveDiscards.filter(d=>{ const k=norm(d.ente)+norm(d.titolo); if(seen.has(k))return false; seen.add(k); return true; });
     S.meta.lastSync = Date.now(); S.meta.syncOk = true;
+    S.meta.lastManual = force ? Date.now() : (S.meta.lastManual || 0);
+    S.meta.lastStats = data.stats ? { active: data.stats.active, discarded: data.stats.discarded, total: data.stats.total } : null;
+    S.meta.lastSource = (data.sources || []).filter(s => s && s.usable).map(s => s.name).join(" · ");
     LS.set(K.meta,S.meta);
-    if(!silent) toast("✅ Radar sincronizzato: "+clean.filter(x=>!x.storico).length+" elementi dal server");
+    if(!silent){
+      const acc = allItems().filter(x=>!isExpired(x)&&eligibilityForCurrent(x).status==="ok").length;
+      const st = S.meta.lastStats || {active:clean.filter(x=>!x.storico).length, discarded:0};
+      toast("✅ Aggiornato: "+st.active+" attivi · "+acc+" accessibili · "+st.discarded+" scarti");
+    }
     notifyDeadlines();
   }catch(e){
     S.meta.syncOk = false; LS.set(K.meta,S.meta);
@@ -1635,6 +1661,8 @@ function switchView(v){
   S.view = v;
   document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active", el.id==="view-"+v));
   document.querySelectorAll(".nav-btn").forEach(el=>el.classList.toggle("on", el.dataset.v===v));
+  const hc = document.getElementById("homeChip");
+  if(hc) hc.classList.toggle("show", v!=="lista");
   if(v==="strategia") renderDetail();
   if(v==="quiz") renderQuiz();
   if(v==="sync") renderSync();
@@ -1716,7 +1744,7 @@ document.addEventListener("click", e => {
     case "quiz-reset":
       S.quiz = {answered:0,correct:0,byItem:{}}; LS.set(K.quiz,S.quiz);
       S.quizState.session={a:0,c:0}; renderQuiz(); toast("Statistiche quiz azzerate"); break;
-    case "sync-now": syncNow(false); break;
+    case "sync-now": syncNow(false, true); break;
     case "export": exportJSON(); break;
     case "import-trigger": document.getElementById("importFile").click(); break;
     case "analyze": analyzeManual(); break;
