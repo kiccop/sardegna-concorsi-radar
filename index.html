@@ -1159,7 +1159,7 @@ function renderList(){
         ${it.live?'<span class="tag live">LIVE</span>':""}
         ${it.manual?'<span class="tag man">MANUALE</span>':""}
         ${st?'<span class="tag hist">BENCHMARK</span>':""}
-        <span style="font-size:11px;color:var(--mut)">🚗 ${d.min} min · ${it.posti||"?"} posti</span>
+        <span style="font-size:11px;color:var(--mut)">🚗 ${d.min} min · ${it.posti ? it.posti + (it.posti===1?" posto":" posti") : "posti n.d."}</span>
       </div>
       <div class="card-dl">
         <span>${st ? (it.statoNota?esc(it.statoNota.split("·")[0]):"Chiuso") : "Scade: <b>"+fmtDate(it.scadenza)+"</b>"}</span>
