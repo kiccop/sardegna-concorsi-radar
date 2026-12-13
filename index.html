@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="SardegnaConcorsi Radar — monitoraggio concorsi pubblici in Sardegna a tempo indeterminato, con distanza da San Sperate, piano di studio, quiz e bonus ISEE.">
+<meta name="description" content="SardegnaConcorsi Radar — PWA multi-profilo per il monitoraggio dei concorsi pubblici in Sardegna a tempo indeterminato, con distanza da San Sperate, piano di studio, quiz e bonus ISEE. Profilo principale: IPSIA Meucci (Cagliari).">
 <meta name="theme-color" content="#0a0e14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -305,6 +305,7 @@ textarea.input{min-height:170px;resize:vertical;font-size:13px;line-height:1.5}
   </div>
   <div class="hdr-spacer"></div>
   <div id="syncStatus"><i class="sync-dot" id="syncDot"></i><span id="syncTxt">Baseline 13/12/2026</span></div>
+  <button class="chip-btn" data-action="open-profile" id="profileChip" title="Seleziona il tuo titolo di studio">🎓 <span id="profileChipTxt">IPSIA Meucci (CA)</span> ▾</button>
   <button class="chip-btn shield" data-action="open-shield" title="Registro trasparente degli scarti">🛡 Scudo TI <span class="cnt" id="shieldCnt">0</span></button>
   <button class="chip-btn" data-action="open-bonus">🎁 <span class="hdr-bonus-txt">Bonus ISEE &lt;20k</span><span class="mobile-only">ISEE</span></button>
 </header>
@@ -370,6 +371,21 @@ textarea.input{min-height:170px;resize:vertical;font-size:13px;line-height:1.5}
       Tutto ciò che segue è stato scartato automaticamente, con motivo e fonte verificabile. Nessuna scatola nera.
     </p>
     <div id="shieldList"></div>
+  </div>
+</div>
+
+<!-- ============ PROFILE MODAL ============ -->
+<div class="modal-bg" id="profileModal">
+  <div class="modal">
+    <div class="modal-h">
+      <h3>🎓 Seleziona il tuo titolo di studio</h3>
+      <button class="x-btn" data-action="close-profile">✕</button>
+    </div>
+    <p style="font-size:13px;color:var(--mut);margin-bottom:12px">
+      L'app è multi-profilo: affinità, eleggibilità e piano di studio si ricalcolano sul titolo scelto.
+      Il profilo <b style="color:var(--ok)">IPSIA Meucci (Cagliari)</b> è quello principale predefinito. La scelta resta salvata su questo dispositivo.
+    </p>
+    <div id="profileList"></div>
   </div>
 </div>
 
@@ -495,10 +511,10 @@ const BASELINE = [
     fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=1a3c43e8edf5420a89f789ff3d1cd5f4",
     pdf:"https://portale.inpa.gov.it/api/media/eab75328-805e-4368-8b0b-301e4c413ee9",
     subjects:["gpg","amm","info"], affinita:45,
-    affNota:"Richiede qualifica professionale inerente + requisiti per nomina prefettizia ex art.138 TULPS e porto d'armi di servizio. Il tuo diploma informatico NON sostituisce la qualifica: verifica il bando prima di candidarti.",
+    affNota:"Richiede qualifica professionale inerente + requisiti per nomina prefettizia ex art.138 TULPS e porto d'armi di servizio. Il diploma (di qualsiasi indirizzo) NON sostituisce la qualifica professionale: verifica il bando prima di candidarti.",
     riserve:"3 posti riservati volontari FF.AA. + 1 operatore volontario servizio civile",
     prove:"Prova scritta a test + prova orale con accertamento di inglese e informatica",
-    studio:"Vigilanza e custodia del patrimonio comunale: è il bando con più posti (8) tra quelli aperti nel cagliaritano, a 22 km da San Sperate. Attenzione però: non è un profilo amministrativo. Servono la qualifica professionale inerente, i requisiti per la nomina a GPG (art.138 TULPS) e il porto d'armi. Con il tuo diploma informatico/elettronico hai un vantaggio naturale sull'accertamento di informatica della prova orale e sulla parte di videosorveglianza/controllo accessi. Strategia: 1) scarica il PDF e verifica SUBITO se la tua qualifica è ammessa; 2) se sì, punta tutto su TULPS, regolamento di esecuzione e nozioni di pubblica sicurezza; 3) ripassa inglese tecnico e informatica di base (reti, CAD, GDPR) dove puoi fare la differenza rispetto agli altri candidati. Scadenza ravvicinata (18/12 ore 12:00): la domanda su inPA va inviata entro pochi giorni.",
+    studio:"Vigilanza e custodia del patrimonio comunale: è il bando con più posti (8) tra quelli aperti nel cagliaritano, a 22 km da San Sperate. Attenzione però: non è un profilo amministrativo. Servono la qualifica professionale inerente, i requisiti per la nomina a GPG (art.138 TULPS) e il porto d'armi. Un profilo tecnico (elettrico/elettronico/informatico) ha un vantaggio naturale sull'accertamento di informatica della prova orale e sulla parte di videosorveglianza/controllo accessi. Strategia: 1) scarica il PDF e verifica SUBITO se la tua qualifica è ammessa; 2) se sì, punta tutto su TULPS, regolamento di esecuzione e nozioni di pubblica sicurezza; 3) ripassa inglese tecnico e informatica di base (reti, CAD, GDPR) dove puoi fare la differenza rispetto agli altri candidati. Scadenza ravvicinata (18/12 ore 12:00): la domanda su inPA va inviata entro pochi giorni.",
     extraCheck:["Verifica sul PDF che la tua qualifica professionale sia tra quelle ammesse","Controlla i requisiti per la nomina prefettizia ex art.138 TULPS e il porto d'armi","Verifica le riserve FF.AA./servizio civile applicabili a te"]
   },
   {
@@ -510,7 +526,7 @@ const BASELINE = [
     pdf:"", subjects:["amm","info"], affinita:72,
     affNota:"Diploma accessibile. Competenze bibliotecarie/istruzione: il tuo background informatico aiuta su catalogazione digitale e servizi online.",
     prove:"Prove d'esame secondo bando (amministrativo + competenze su servizi bibliotecari e istruzione)",
-    studio:"Istruttore amministrativo (area istruttori, ex cat. C) con focus su biblioteca e pubblica istruzione: accesso con qualsiasi diploma quinquennale, quindi il tuo è valido. È in Gallura (~265 km, 2h40): valuta solo se sei disposto a trasferirti o a fare il pendolare estremo. Il piano di studio standard è diritto amministrativo (L.241/90), enti locali (TUEL 267/2000), pubblico impiego (D.Lgs 165/2001) e CCNL Funzioni Locali. Il tuo vantaggio da perito informatico: servizi digitali al cittadino, gestione informatizzata del catalogo bibliotecario, SPID/CIE e CAD. Integra con nozioni di legislazione scolastica e promozione della lettura. Scadenza 24/12: domanda su inPA prima di Natale.",
+    studio:"Istruttore amministrativo (area istruttori, ex cat. C) con focus su biblioteca e pubblica istruzione: accesso con qualsiasi diploma quinquennale, quindi il tuo è valido. È in Gallura (~265 km, 2h40): valuta solo se sei disposto a trasferirti o a fare il pendolare estremo. Il piano di studio standard è diritto amministrativo (L.241/90), enti locali (TUEL 267/2000), pubblico impiego (D.Lgs 165/2001) e CCNL Funzioni Locali. Un background tecnico/informatico aiuta su servizi digitali al cittadino, gestione informatizzata del catalogo bibliotecario, SPID/CIE e CAD. Integra con nozioni di legislazione scolastica e promozione della lettura. Scadenza 24/12: domanda su inPA prima di Natale.",
     extraCheck:["Valuta concretamente trasferimento/pendolarismo in Gallura prima di candidarti"]
   },
   {
@@ -534,7 +550,7 @@ const BASELINE = [
     pdf:"", subjects:["vig","amm"], affinita:62,
     affNota:"Diploma accessibile. Di norma richiesti patente B e idoneità psico-fisica: verifica il bando. Profilo diverso dal tuo ramo, ma_quizabile con studio mirato.",
     prove:"Concorso per esami (polizia locale, sanzioni, codice della strada)",
-    studio:"Agente di polizia locale: materie molto tecniche ma 'chiuse' e quindi studiabili in modo intensivo — L.689/1981 (sanzioni amministrative), D.Lgs 285/1992 (Codice della Strada), L.65/1986 (polizia locale), TULPS e L.241/90. Con il tuo diploma sei ammesso; verifica patente B e requisiti di idoneità. Il ragionamento logico-tecnico da perito informatico aiuta sulla parte di accertamenti strumentali (autovelox, etilometri) e verbalizzazione digitale. Sede in Gallura: stessa valutazione di trasferimento del bando amministrativo dello stesso comune. Domanda entro il 3/1/2027.",
+    studio:"Agente di polizia locale: materie molto tecniche ma 'chiuse' e quindi studiabili in modo intensivo — L.689/1981 (sanzioni amministrative), D.Lgs 285/1992 (Codice della Strada), L.65/1986 (polizia locale), TULPS e L.241/90. Con il tuo diploma sei ammesso; verifica patente B e requisiti di idoneità. Il ragionamento logico-tecnico di un profilo tecnico aiuta sulla parte di accertamenti strumentali (autovelox, etilometri) e verbalizzazione digitale. Sede in Gallura: stessa valutazione di trasferimento del bando amministrativo dello stesso comune. Domanda entro il 3/1/2027.",
     extraCheck:["Verifica requisito patente B e idoneità psico-fisica sul bando"]
   },
   {
@@ -543,9 +559,9 @@ const BASELINE = [
     scadenza:"2027-01-03T13:00", titoloStudio:"Diploma AFM / SIA o Ragioniere e Perito Commerciale (vecchio ordinamento)",
     inpaId:"", fonte:"https://www.cipsassari.it/albo-pretorio/atti-in-pubblicazione/?action=visatto&id=55873",
     pdf:"", subjects:["cont","amm"], affinita:35,
-    affNota:"⚠️ TITOLO DI STUDIO: ammessi solo diplomi AFM/SIA/Ragioniere. Il diploma di perito informatico/elettronico NON è tra quelli elencati, salvo diversa equiparazione nel bando. Verifica prima di investire tempo.",
+    affNota:"⚠️ TITOLO DI STUDIO: ammessi solo diplomi AFM/SIA/Ragioniere. Un diploma diverso (es. IPSIA, ITIS informatico/elettronico, liceo) NON è tra quelli elencati, salvo diversa equiparazione nel bando. Verifica prima di investire tempo.",
     prove:"Selezione per titoli e colloquio",
-    studio:"Profilo contabile puro (ragioniere B2) in un consorzio industriale: selezione per titoli e colloquio, niente quiz. Le materie sarebbero contabilità generale, IVA, bilancio e TUEL. PRIMA però verifica il requisito di titolo: il bando elenca AFM, SIA e Ragioniere/Perito Commerciale; il tuo diploma informatico/elettronico non compare. Se non è equiparato, questo bando non è accessibile e va trattato solo come benchmark di studio contabile. Scadenza 3/1/2027 ore 13:00.",
+    studio:"Profilo contabile puro (ragioniere B2) in un consorzio industriale: selezione per titoli e colloquio, niente quiz. Le materie sarebbero contabilità generale, IVA, bilancio e TUEL. PRIMA però verifica il requisito di titolo: il bando elenca AFM, SIA e Ragioniere/Perito Commerciale; un diploma diverso (es. IPSIA o ITIS informatico) non compare. Se non è equiparato, questo bando non è accessibile e va trattato solo come benchmark di studio contabile. Scadenza 3/1/2027 ore 13:00.",
     extraCheck:["Verifica equiparazione del tuo diploma con AFM/SIA/Ragioniere: se non ammesso, archivia come benchmark"]
   },
   {
@@ -556,7 +572,7 @@ const BASELINE = [
     pdf:"", subjects:["amm","cont"], affinita:15,
     affNota:"⛔ Richiede LAUREA: non accessibile con il solo diploma. Inserito per trasparenza del radar; utile come benchmark delle materie da funzionario.",
     prove:"Concorso per soli esami",
-    studio:"Funzionario amministrativo-contabile (ex cat. D): richiede laurea, quindi con il tuo diploma attuale non puoi candidarti. Tienilo come mappa di studio 'di livello superiore': bilanciamento interessi, contabilità armonizzata (D.Lgs 118/2011), contratti pubblici (D.Lgs 36/2023), anticorruzione e trasparenza. Se un giorno prenderai una laurea (anche triennale, con ISEE<20k hai la no-tax area), questi saranno i tuoi concorsi target. Riserva prioritaria per categorie protette L.68/99.",
+    studio:"Funzionario amministrativo-contabile (ex cat. D): richiede laurea, quindi con un diploma non puoi candidarti. Tienilo come mappa di studio 'di livello superiore': bilanciamento interessi, contabilità armonizzata (D.Lgs 118/2011), contratti pubblici (D.Lgs 36/2023), anticorruzione e trasparenza. Se un giorno prenderai una laurea (anche triennale, con ISEE<20k hai la no-tax area), questi saranno i tuoi concorsi target. Riserva prioritaria per categorie protette L.68/99.",
     extraCheck:[]
   },
   /* ---- BENCHMARK STORICI (scaduti, valore di studio) ---- */
@@ -568,7 +584,7 @@ const BASELINE = [
     inpaId:"105a7fc0637747f29c18a51da6fde90b",
     fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso?concorso_id=105a7fc0637747f29c18a51da6fde90b",
     pdf:"", subjects:["amm","cont","info"], affinita:88,
-    affNota:"Benchmark PERFETTO per te: 12 km da San Sperate (Fascia 1), diploma, profilo amministrativo-contabile. Usa le sue materie come piano di studio principale.",
+    affNota:"Benchmark ideale per posizione: 12 km da San Sperate (Fascia 1), diploma generico, profilo amministrativo-contabile. Usa le sue materie come piano di studio principale (l'affinità col tuo titolo è calcolata dal profilo selezionato).",
     prove:"Concorso per soli esami con preselezione",
     studio:"Questo è il tuo benchmark di riferimento: Decimoputzu è a 12 km da San Sperate, cercava 2 istruttori amministrativo-contabili con diploma, assunzione 2026/2027 (Area Economico Finanziaria e Area Sociale). I termini sono chiusi (30/11) ma il programma d'esame è la mappa esatta di ciò che devi studiare per i prossimi concorsi dell'hinterland: diritto amministrativo, contabilità comunale, tributi locali, informatica. Quando uscirà il prossimo bando simile (e uscirà: i piccoli comuni del Campidano assumono a ciclo continuo), sarai già pronto.",
     extraCheck:["Recupera il programma d'esame dal bando come piano di studio permanente"]
@@ -580,9 +596,9 @@ const BASELINE = [
     statoNota:"Termini chiusi · ammessi alla scritta: 210 istruttori, 109 funzionari (ago 2026) · prove in corso",
     inpaId:"", fonte:"https://www.concorsando.it/blog/concorso-comune-cagliari-istruttori-e-funzionari-informatici-2026/",
     pdf:"", subjects:["info","amm"], affinita:95,
-    affNota:"Il concorso più affine al tuo diploma in assoluto (informatico, Cagliari, TI). Termini chiusi: monitora il sito del Comune per riaperture/nuovi bandi e usa la banca dati come allenamento.",
+    affNota:"Concorso informatico a Cagliari (TI): massima affinità per profili informatici/elettronici; per altri titoli è un benchmark di studio (verifica l'equiparazione del titolo nel bando). Termini chiusi: monitora il sito del Comune per riaperture/nuovi bandi e usa la banca dati come allenamento.",
     prove:"Prova scritta (210/109 ammessi con riserva ad agosto 2026)",
-    studio:"Il concorso 'perfetto' per il tuo profilo: istruttore informatico al Comune di Cagliari, tempo indeterminato, diploma. I termini sono chiusi e le prove sono in corso, ma vale come benchmark massimo: recupera il programma (sistemi informativi, reti, database, sicurezza, CAD, GDPR, L.241/90) e allenati con la banca dati. Con 210 candidati ammessi su un posto da istruttore, la lezione strategica è: appena esce un bando informatico nel raggio di 30 km, la domanda va inviata il PRIMO giorno e la preparazione deve essere già a regime. Questo radar serve esattamente a non perderlo.",
+    studio:"Il concorso di riferimento per i profili informatici: istruttore informatico al Comune di Cagliari, tempo indeterminato, diploma (verifica l'equiparazione del tuo titolo nel bando). I termini sono chiusi e le prove sono in corso, ma vale come benchmark massimo: recupera il programma (sistemi informativi, reti, database, sicurezza, CAD, GDPR, L.241/90) e allenati con la banca dati. Con 210 candidati ammessi su un posto da istruttore, la lezione strategica è: appena esce un bando informatico nel raggio di 30 km, la domanda va inviata il PRIMO giorno e la preparazione deve essere già a regime. Questo radar serve esattamente a non perderlo.",
     extraCheck:["Monitora comune.cagliari.it per nuovi bandi informatici (il prossimo potrebbe uscire a breve)"]
   },
   {
@@ -694,13 +710,15 @@ function checklistFor(it){
   return [...base, ...study, ...(it.extraCheck||[])];
 }
 function studioFor(it){
-  if(it.studio) return it.studio;
+  const p = currentProfile();
+  const intro = `🎓 Profilo selezionato: ${p.label}. `;
+  if(it.studio) return intro + it.studio;
   const subs = (it.subjects||["amm"]).map(s=>SUBJ_LABEL[s]).join("; ");
   const d = distanceFor(it.comune, it.prov);
   const logistica = d.fascia<=2 ? "Logistica ottima: sei in fascia pendolabile da San Sperate, puoi preparare le prove e lavorare senza trasferimenti."
     : d.fascia===3 ? "Logistica gestibile: Sud Sardegna, pendolarismo possibile ma valuta i tempi di percorrenza quotidiani."
     : "Logistica impegnativa: resto della regione, valuta trasferimento o usa questo bando come allenamento strategico.";
-  return `Profilo rilevato: ${it.titolo}. Contratto verificato dallo Scudo: ${it.contratto}. Con il tuo diploma da perito informatico/elettronico il piano di studio è: ${subs}. ${logistica} Metodo in 3 settimane: (1) teoria mirata sulle materie del bando, (2) quiz quotidiani con il simulatore di questa app, (3) ripasso degli errori e simulazione d'esame a tempo. ${it.storico?"Bando storico: usalo come benchmark, le materie sono quelle dei prossimi concorsi.":"Appena apri la domanda su inPA, conserva ricevuta e protocollo."}`;
+  return `${intro}Profilo rilevato: ${it.titolo}. Contratto verificato dallo Scudo: ${it.contratto}. Con il titolo "${p.short}" il piano di studio è: ${subs}. ${logistica} Metodo in 3 settimane: (1) teoria mirata sulle materie del bando, (2) quiz quotidiani con il simulatore di questa app, (3) ripasso degli errori e simulazione d'esame a tempo. ${it.storico?"Bando storico: usalo come benchmark, le materie sono quelle dei prossimi concorsi.":"Appena apri la domanda su inPA, conserva ricevuta e protocollo."}`;
 }
 function detectSubjects(text){
   const t = String(text||"").toLowerCase();
@@ -713,20 +731,86 @@ function detectSubjects(text){
   if(!s.length) s.push("amm","info");
   return [...new Set(s)];
 }
-function affinityFor(it){
-  if(typeof it.affinita === "number") return it.affinita;
-  const t = (it.titolo+" "+(it.titoloStudio||"")).toLowerCase();
-  let a = 50;
-  if(/informatic/.test(t)) a = 92;
-  else if(/amministrativ/.test(t) && /contabil/.test(t)) a = 85;
-  else if(/amministrativ/.test(t)) a = 74;
-  else if(/contabil|ragionier/.test(t)) a = 60;
-  else if(/vigilanza|polizia locale/.test(t)) a = 62;
-  else if(/guardia|giurata/.test(t)) a = 45;
-  else if(/tecnic/.test(t)) a = 55;
-  if(/laurea|dirigente|funzionario/.test(t) && !/informatic/.test(t)) a = Math.min(a, /laurea/.test((it.titoloStudio||"").toLowerCase()) ? 20 : 40);
-  return a;
+/* ---------------- PROFILI UTENTE (multi-profilo, default: IPSIA Meucci) ---------------- */
+const PROFILES = [
+  {id:"ipsia", short:"IPSIA Meucci (CA)", label:"IPSIA Industria e Artigianato — Meucci, Cagliari (5 anni)", group:"Diplomi professionali", level:"diploma", diplomaClass:"ipsia", tags:["elettrica","elettronica","impianti","manutenzione","tecnico","automazione"], primary:true, desc:"Diploma professionale quinquennale, indirizzo elettrico/elettronico (industria e artigianato). Accesso all'università consentito."},
+  {id:"itis-info", short:"ITIS Informatica", label:"ITIS Informatica e Telecomunicazioni (perito informatico)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"itis-info", tags:["informatica","software","reti","database","tecnico","elettronica"], desc:"Diploma tecnico quinquennale, perito informatico."},
+  {id:"itis-elettronica", short:"ITIS Elettronica", label:"ITIS Elettronica ed Elettrotecnica (perito elettronico)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"itis-elettronica", tags:["elettronica","elettrica","tecnico","informatica","automazione","impianti"], desc:"Diploma tecnico quinquennale, perito elettronico/elettrotecnico."},
+  {id:"afm", short:"AFM (Ragioniere)", label:"Istituto Tecnico Economico — AFM (ex Ragioniere)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"afm", tags:["contabilita","amministrazione","economia","diritto","bilancio"], desc:"Diploma tecnico economico quinquennale, Amministrazione Finanza e Marketing."},
+  {id:"sia", short:"SIA", label:"Istituto Tecnico Economico — SIA (Sistemi Informativi Aziendali)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"sia", tags:["informatica","contabilita","amministrazione","economia","software","bilancio"], desc:"Diploma tecnico economico quinquennale, Sistemi Informativi Aziendali."},
+  {id:"cat", short:"CAT (Geometra)", label:"CAT — Costruzioni, Ambiente e Territorio (ex Geometra)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"cat", tags:["tecnico","edilizia","impianti","catasto","urbanistica"], desc:"Diploma tecnico quinquennale, geometra."},
+  {id:"liceo", short:"Liceo", label:"Liceo (scientifico / classico / linguistico / altro)", group:"Diplomi", level:"diploma", diplomaClass:"liceo", tags:["cultura","diritto","amministrazione"], desc:"Diploma liceale quinquennale."},
+  {id:"alberghiero", short:"IP Alberghiero", label:"IP Enogastronomia e Ospitalità Alberghiera", group:"Diplomi professionali", level:"diploma", diplomaClass:"alberghiero", tags:["ospitalita","enogastronomia","servizi","cultura"], desc:"Diploma professionale quinquennale, settore enogastronomico/ospitalità."},
+  {id:"sociale-ip", short:"IP Socio-Sanitario", label:"IP Servizi Socio-Sanitari", group:"Diplomi professionali", level:"diploma", diplomaClass:"sociale-ip", tags:["sociale","assistenza","servizi","cultura"], desc:"Diploma professionale quinquennale, servizi socio-sanitari."},
+  {id:"media", short:"Licenza media", label:"Licenza media (+ eventuale qualifica professionale)", group:"Diplomi", level:"media", diplomaClass:"media", tags:[], desc:"Scuola secondaria di primo grado. Per profili da operatore/esecutore con qualifica."},
+  {id:"laurea-info", short:"Laurea Informatica", label:"Laurea in Informatica / Ingegneria Informatica", group:"Lauree", level:"laurea", diplomaClass:"laurea-info", tags:["informatica","software","reti","database","tecnico","elettronica"], desc:"Laurea triennale/magistrale informatica."},
+  {id:"laurea-econ", short:"Laurea Economia", label:"Laurea in Economia e Commercio / Scienze Economiche", group:"Lauree", level:"laurea", diplomaClass:"laurea-econ", tags:["contabilita","economia","amministrazione","diritto","bilancio"], desc:"Laurea economica."},
+  {id:"laurea-giur", short:"Laurea Giuridica", label:"Laurea in Giurisprudenza / Scienze Politiche / Amministrative", group:"Lauree", level:"laurea", diplomaClass:"laurea-giur", tags:["diritto","amministrazione","procedure","politiche","cultura"], desc:"Laurea giuridico-politica."},
+  {id:"laurea-ing", short:"Laurea Ingegneria", label:"Laurea in Ingegneria (civile / edile / ambientale / gestionale)", group:"Lauree", level:"laurea", diplomaClass:"laurea-ing", tags:["tecnico","edilizia","impianti","informatica","elettronica"], desc:"Laurea in ingegneria."},
+  {id:"laurea-arch", short:"Laurea Architettura", label:"Laurea in Architettura", group:"Lauree", level:"laurea", diplomaClass:"laurea-arch", tags:["tecnico","edilizia","urbanistica","cultura","impianti"], desc:"Laurea in architettura."},
+  {id:"laurea-sociale", short:"Laurea Servizio Sociale", label:"Laurea in Servizio Sociale / Scienze Sociali", group:"Lauree", level:"laurea", diplomaClass:"laurea-sociale", tags:["sociale","assistenza","diritto","cultura"], desc:"Laurea in servizio sociale (per assistente sociale)."},
+  {id:"laurea-sanitaria", short:"Laurea Sanitaria", label:"Laurea in Professioni Sanitarie / Infermieristica", group:"Lauree", level:"laurea", diplomaClass:"laurea-sanitaria", tags:["sanitario","salute","assistenza","scienze"], desc:"Laurea sanitaria."},
+  {id:"laurea-umanistica", short:"Laurea Umanistica", label:"Laurea Umanistica (Lettere / Beni Culturali / Lingue)", group:"Lauree", level:"laurea", diplomaClass:"laurea-umanistica", tags:["cultura","biblioteca","amministrazione","diritto","didattica"], desc:"Laurea umanistica."},
+  {id:"laurea-scienze", short:"Laurea Scienze", label:"Laurea in Scienze (Biologiche / Naturali / Fisica)", group:"Lauree", level:"laurea", diplomaClass:"laurea-scienze", tags:["scienze","ricerca","tecnico","informatica"], desc:"Laurea scientifica."}
+];
+const FAMILIES = {
+  info:{tags:["informatica","software","reti","database","elettronica","tecnico"], label:"Informatico"},
+  amm:{tags:["amministrazione","diritto","procedure","cultura"], label:"Amministrativo"},
+  ammcont:{tags:["amministrazione","contabilita","diritto","bilancio"], label:"Amministrativo-contabile"},
+  cont:{tags:["contabilita","economia","bilancio","amministrazione"], label:"Contabile/Ragioniere", reqDiploma:["afm","sia","ragioniere"]},
+  vig:{tags:["vigilanza","polizia","sanzioni","diritto"], label:"Polizia Locale/Vigilanza"},
+  gpg:{tags:["vigilanza","sicurezza","pubblica sicurezza"], label:"Guardia Giurata", qualifica:true},
+  tecnico:{tags:["tecnico","edilizia","impianti","elettrica","elettronica","manutenzione"], label:"Tecnico"},
+  sociale:{tags:["sociale","assistenza","diritto"], label:"Sociale/Assistenziale", reqLevel:"laurea"},
+  dirigente:{tags:["diritto","amministrazione","management"], label:"Dirigenziale", reqLevel:"laurea"},
+  docente:{tags:["cultura","didattica","diritto"], label:"Docente/Educativo", reqLevel:"laurea"},
+  sanitario:{tags:["sanitario","salute","assistenza"], label:"Sanitario", reqLevel:"laurea"},
+  operatore:{tags:["manutenzione","tecnico","servizi"], label:"Operatore/Esecutore", reqLevel:"media", qualifica:true},
+  culturale:{tags:["cultura","biblioteca","amministrazione","diritto"], label:"Culturale/Bibliotecario"}
+};
+function detectFamily(it){
+  const t = String(it.titolo||"").toLowerCase();
+  if(/dirigente/.test(t)) return "dirigente";
+  if(/informatic/.test(t)) return "info";
+  if(/guardi|giurat/.test(t)) return "gpg";
+  if(/vigilanza|polizia locale|polizia municipale|agente/.test(t)) return "vig";
+  if(/ragionier/.test(t)) return "cont";
+  if(/assistente sociale|servizio sociale/.test(t)) return "sociale";
+  if(/docente|educator|insegnante/.test(t)) return "docente";
+  if(/infermier|sanitar|oss\b|medico/.test(t)) return "sanitario";
+  if(/amministrativ/.test(t) && /contabil/.test(t)) return "ammcont";
+  if(/contabil|bilancio|tribut|finanziar/.test(t)) return "ammcont";
+  if(/amministrativ|collaboratore|istruttore|segret|protocollo|demograf/.test(t)) return "amm";
+  if(/bibliotec|cultur|archiv/.test(t)) return "culturale";
+  if(/geometr|tecnic/.test(t)) return "tecnico";
+  if(/operatore|operatori|esecutore|ausiliari/.test(t)) return "operatore";
+  return "amm";
 }
+function currentProfile(){ return PROFILES.find(p=>p.id===S.profile) || PROFILES[0]; }
+function affinityForProfile(it, p){
+  const fam = FAMILIES[detectFamily(it)] || FAMILIES.amm;
+  const ts = String(it.titoloStudio||"").toLowerCase();
+  const reqLevel = (/laurea/.test(ts) && !/diploma/.test(ts)) ? "laurea" : (/licenza media|obbligo scolastico/.test(ts) ? "media" : (fam.reqLevel||"diploma"));
+  if(reqLevel==="laurea" && p.level!=="laurea")
+    return {score:15, note:"⛔ Richiede LAUREA: non accessibile con \""+p.short+"\". Utile come benchmark di studio di livello superiore."};
+  if(reqLevel==="diploma" && p.level==="media")
+    return {score:25, note:"⚠️ Richiede diploma quinquennale: la licenza media non basta (serve eventuale qualifica professionale)."};
+  const reqDip = fam.reqDiploma || (/afm|sia|ragionier|perito commercial/.test(ts) ? ["afm","sia","ragioniere"] : (/geometr|costruzioni ambiente/.test(ts) ? ["cat"] : null));
+  if(reqDip && p.level==="diploma" && !reqDip.includes(p.diplomaClass))
+    return {score:28, note:"⚠️ Titolo di studio specifico richiesto ("+reqDip.join("/")+") non compatibile con \""+p.short+"\". Verifica eventuali equiparazioni nel bando."};
+  const ideal = fam.tags;
+  const overlap = ideal.filter(t=>p.tags.includes(t)).length;
+  const fit = ideal.length ? overlap/ideal.length : 0;
+  let score = Math.round(62 + 33*fit);
+  let note = "";
+  if(fam.qualifica){ score -= 12; note = "Richiede qualifica professionale specifica inerente al profilo: verifica il bando."; }
+  if(reqDip && p.level==="diploma" && reqDip.includes(p.diplomaClass)) note += (note?" ":"")+"Titolo di studio compatibile ✓.";
+  else if(!reqDip && reqLevel==="diploma" && p.level==="diploma") note += (note?" ":"")+"Diploma quinquennale valido per l'accesso ✓.";
+  else if(p.level==="laurea" && reqLevel!=="laurea") note += (note?" ":"")+"Laurea posseduta: requisito di studio soddisfatto ✓.";
+  note += (note?" ":"") + (fit>=0.6 ? "Background molto affine al profilo." : fit>=0.3 ? "Background parzialmente affine: studio mirato consigliato." : "Background non direttamente affine: serve studio intensivo delle materie del bando.");
+  return {score: Math.max(5, Math.min(98, score)), note};
+}
+function affinityFor(it){ return affinityForProfile(it, currentProfile()).score; }
 
 /* ---------------- BONUS ISEE < 20.000 (verificati 2026) ---------------- */
 const BONUSES = [
@@ -812,6 +896,7 @@ const S = {
   progress: LS.get(K.prog, {}), quiz: LS.get(K.quiz, {answered:0, correct:0, byItem:{}}),
   meta: LS.get(K.meta, {lastSync:0, syncOk:false, isee:null, notif:false, notified:{}}),
   selected: null, filter: "attivi", q: "", view: "lista", bonusFilter: "tutti",
+  profile: (LS.get(K.meta,{}).profile) || "ipsia",
   quizState: {itemId:null, idx:0, answered:false, lastCorrect:null, session:{a:0,c:0}},
   liveDiscards: [], syncing: false
 };
@@ -866,7 +951,7 @@ function filteredItems(){
     case "attivi": list = list.filter(it => !it.storico && !isExpired(it)); break;
     case "km25": list = list.filter(it => !it.storico && !isExpired(it) && distanceFor(it.comune,it.prov).km <= 25); break;
     case "sud60": list = list.filter(it => !it.storico && !isExpired(it) && distanceFor(it.comune,it.prov).km < 60); break;
-    case "top": list = list.filter(it => !it.storico && !isExpired(it) && affinityFor(it) >= 70); break;
+    case "top": list = list.filter(it => !it.storico && !isExpired(it) && affinityFor(it) >= 60); break;
     case "benchmark": list = list.filter(it => it.storico || (!it.storico && isExpired(it))); break;
   }
   list.sort((a,b) => {
@@ -925,10 +1010,12 @@ function renderList(){
 function detailHTML(it){
   if(!it){
     const top = allItems().filter(x=>!x.storico&&!isExpired(x)).sort((a,b)=>affinityFor(b)-affinityFor(a)).slice(0,3);
-    return `<div class="section"><h4>🎯 Piano strategico — profilo: Diploma Informatico/Elettronico</h4>
-      <p>La tua strategia ottimale: <b>concorsi amministrativi e informatici in Fascia 1-2</b> (Campidano + Cagliari, pendolabili da San Sperate).
-      Il benchmark Decimoputzu (12 km) e il concorso informatico di Cagliari sono la mappa delle materie da tenere sempre calde:
-      L.241/90, TUEL, contabilità comunale, CAD/GDPR. Appena il radar segnala un bando affine in fascia 1-2, domanda il primo giorno.</p>
+    const p = currentProfile();
+    return `<div class="section"><h4>🎯 Piano strategico — ${esc(p.label)}</h4>
+      <p>${esc(p.desc)} <b>Strategia:</b> punta ai concorsi in <b>Fascia 1-2</b> (Campidano + Cagliari, pendolabili da San Sperate) compatibili con questo titolo.
+      Il radar calcola affinità ed eleggibilità per il profilo selezionato: i bandi che richiedono laurea o un titolo specifico non compatibile sono segnalati in rosso.
+      Tieni sempre calde le materie dei benchmark (L.241/90, TUEL, contabilità comunale, CAD/GDPR) e, appena esce un bando affine in fascia 1-2, presenta la domanda il primo giorno.
+      Usa il selettore 🎓 in alto per cambiare profilo.</p>
       <div class="btn-row">${top.map(t=>`<button class="btn" data-action="select-item" data-id="${esc(t.id)}">${esc(t.ente.split(" ").slice(-1)[0])} · ${affinityFor(t)}%</button>`).join("")}</div>
       <p style="margin-top:12px;font-size:13px;color:var(--mut)">Seleziona un elemento dalla lista per la scheda strategica completa: KPI, piano di studio, checklist persistente, quiz e calendario.</p>
     </div>`;
@@ -936,7 +1023,8 @@ function detailHTML(it){
   const d = distanceFor(it.comune,it.prov);
   const dl = daysLeft(it);
   const st = it.storico||isExpired(it);
-  const aff = affinityFor(it);
+  const affRes = affinityForProfile(it, currentProfile());
+  const aff = affRes.score;
   const checks = checklistFor(it);
   const prog = S.progress[it.id]||{};
   const done = checks.filter((_,i)=>prog[i]).length;
@@ -965,6 +1053,7 @@ function detailHTML(it){
     <div class="kpi"><span>Affinità col tuo profilo</span><b class="${aff>=70?"green":aff>=40?"":"red"}">${aff}%</b></div>
   </div>
   ${it.affNota?`<div class="note ${aff<40?"red":""}">${esc(it.affNota)}</div>`:""}
+  <div class="note ${aff<40?"red":aff>=70?"green":""}">🎓 <b>${esc(currentProfile().short)}</b> — ${esc(affRes.note)}</div>
   ${it.riserve?`<div class="note green">Riserve: ${esc(it.riserve)}</div>`:""}
   ${it.prove?`<div class="note">Prove: ${esc(it.prove)}</div>`:""}
   <div class="section"><h4>📖 Cosa Studiare / Come Prepararsi</h4><p>${esc(studioFor(it))}</p></div>
@@ -1088,6 +1177,23 @@ function renderShield(){
       <span class="reason${s.rule==="verify"?" verify":""}">⛔ ${esc(s.label)}</span>
       ${s.fonte?`<div style="margin-top:7px"><a href="${esc(s.fonte)}" target="_blank" rel="noopener" style="font-size:12px">Fonte verificabile ↗</a></div>`:""}
     </div>`).join("") || `<div class="empty">Nessuno scarto registrato.</div>`;
+}
+
+/* ---------------- RENDER: PROFILO ---------------- */
+function renderProfile(){
+  const cur = currentProfile();
+  const chip = document.getElementById("profileChipTxt");
+  if(chip) chip.textContent = cur.short;
+  const groups = {};
+  PROFILES.forEach(p=>{ (groups[p.group]=groups[p.group]||[]).push(p); });
+  const order = ["Diplomi professionali","Diplomi tecnici","Diplomi","Lauree"];
+  document.getElementById("profileList").innerHTML = order.filter(g=>groups[g]).map(g=>
+    `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--acc);margin:14px 0 7px;font-weight:800">${esc(g)}</div>`+
+    groups[g].map(p=>`<button class="opt" style="display:flex;align-items:center;gap:10px;${p.id===cur.id?'border-color:var(--ok);background:rgba(46,230,168,.1)':''}" data-action="set-profile" data-p="${esc(p.id)}">
+      <span style="flex:1;text-align:left"><b style="font-size:13.5px">${esc(p.label)}</b>${p.primary?' <span class="tag ti" style="font-size:9px">PRINCIPALE</span>':''}<br><span style="font-size:11.5px;color:var(--mut)">${esc(p.desc)}</span></span>
+      ${p.id===cur.id?'<span style="color:var(--ok);font-weight:800;font-size:18px">✓</span>':''}
+    </button>`).join("")
+  ).join("");
 }
 
 /* ---------------- RENDER: BONUS ---------------- */
@@ -1334,7 +1440,7 @@ function switchView(v){
   window.scrollTo(0,0);
 }
 function renderAll(){
-  renderList(); renderDetail(); renderQuiz(); renderSync(); renderShield(); renderBonus(); updateSyncStatus();
+  renderList(); renderDetail(); renderQuiz(); renderSync(); renderShield(); renderBonus(); renderProfile(); updateSyncStatus();
 }
 
 /* ---------------- EVENTI (delegation) ---------------- */
@@ -1355,6 +1461,14 @@ document.addEventListener("click", e => {
       break;
     case "open-shield": renderShield(); document.getElementById("shieldModal").classList.add("open"); break;
     case "close-shield": document.getElementById("shieldModal").classList.remove("open"); break;
+    case "open-profile": renderProfile(); document.getElementById("profileModal").classList.add("open"); break;
+    case "close-profile": document.getElementById("profileModal").classList.remove("open"); break;
+    case "set-profile":
+      S.profile = el.dataset.p; S.meta.profile = S.profile; LS.set(K.meta,S.meta);
+      document.getElementById("profileModal").classList.remove("open");
+      renderAll();
+      toast("🎓 Profilo attivo: "+currentProfile().label);
+      break;
     case "open-bonus": renderBonus(); document.getElementById("bonusOverlay").classList.add("open"); break;
     case "close-bonus": document.getElementById("bonusOverlay").classList.remove("open"); break;
     case "bonus-filter":
@@ -1434,7 +1548,8 @@ document.addEventListener("change", e => {
 });
 document.getElementById("searchBox").addEventListener("input", e => { S.q = e.target.value; renderList(); });
 document.getElementById("shieldModal").addEventListener("click", e => { if(e.target.id==="shieldModal") e.currentTarget.classList.remove("open"); });
-document.addEventListener("keydown", e => { if(e.key==="Escape"){ document.getElementById("shieldModal").classList.remove("open"); document.getElementById("bonusOverlay").classList.remove("open"); } });
+document.getElementById("profileModal").addEventListener("click", e => { if(e.target.id==="profileModal") e.currentTarget.classList.remove("open"); });
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ document.getElementById("shieldModal").classList.remove("open"); document.getElementById("profileModal").classList.remove("open"); document.getElementById("bonusOverlay").classList.remove("open"); } });
 
 /* ---------------- PWA: ICONA CANVAS + MANIFEST BLOB ---------------- */
 let ICON_192 = null;

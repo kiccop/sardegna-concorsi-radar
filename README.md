@@ -2,7 +2,7 @@
 
 PWA professionale di monitoraggio dei **concorsi pubblici in Sardegna** (comunali, provinciali, regionali, enti e partecipate), con origine **San Sperate (SU)** e **Scudo di filtraggio ferreo: solo TEMPO INDETERMINATO** (incluso apprendistato professionalizzante ex lege).
 
-Profilo utente target: **Diploma di Scuola Superiore — ramo Informatico / Elettronico**.
+**Multi-profilo:** selettore del titolo di studio con **19 profili** (diplomi professionali, tecnici, licei e lauree). Profilo principale predefinito: **IPSIA Industria e Artigianato "Meucci" (Cagliari), quinquennale**. Affinità, eleggibilità (requisiti di laurea/titolo specifico) e piano di studio si ricalcolano sul profilo scelto e restano salvati in locale. L'app è quindi utilizzabile da più persone.
 
 ---
 
@@ -11,6 +11,7 @@ Profilo utente target: **Diploma di Scuola Superiore — ramo Informatico / Elet
 | Area | Cosa fa |
 |---|---|
 | **Timeline & filtri** | Ordine cronologico per scadenza, semaforo d'urgenza (🔴 ≤7 gg, 🟢 >7 gg), ricerca istantanea, pillole: Tutti gli attivi · Entro 25 km · Sud Sardegna <60 km · Top Match profilo · Benchmark storici |
+| **Selettore profilo 🎓** | 19 titoli di studio (IPSIA Meucci default, ITIS, AFM/SIA, CAT, licei, lauree…). Affinità ed eleggibilità ricalcolate per profilo; i bandi non compatibili col titolo sono segnalati in rosso |
 | **Fasce chilometriche** | Distanza stradale e minuti d'auto da San Sperate per ogni bando: F1 <15 km · F2 <30 km (Cagliari+hinterland) · F3 <60 km (Sud Sardegna) · F4 resto regione |
 | **Scudo trasparente** | Badge 🛡 nell'header + modale con il registro completo degli scarti (TD, PNRR a termine, Co.Co.Co., P.IVA, borse, mobilità/progressioni riservate), ognuno con motivo e fonte verificabile |
 | **Scheda strategica** | KPI (km/min, contratto verificato, posti, affinità %, fonte ufficiale), paragrafo "Cosa Studiare / Come Prepararsi" calibrato sul profilo, checklist persistente con barra di progresso (localStorage) |
