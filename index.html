@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="SardegnaConcorsi Radar — monitoraggio concorsi pubblici in Sardegna a tempo indeterminato, con distanza da San Sperate, piano di studio, quiz e bonus ISEE.">
+<meta name="theme-color" content="#0a0e14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SC Radar">
+<meta name="format-detection" content="telephone=no">
+<title>SardegnaConcorsi Radar</title>
+<style>
+:root{
+  --bg:#0a0e14; --bg2:#0d1320; --card:#121a2a; --card2:#182338; --line:#233250;
+  --txt:#eaf1fb; --mut:#93a7c4; --dim:#5f7392;
+  --acc:#38e1ff; --ok:#2ee6a8; --warn:#ffc857; --bad:#ff5470; --vio:#b48cff;
+  --f1:#2ee6a8; --f2:#38e1ff; --f3:#ffc857; --f4:#b48cff;
+  --rad:14px; --hdr:60px; --nav:64px;
+  --shadow:0 8px 28px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:radial-gradient(1200px 600px at 80% -10%, #12203a 0%, var(--bg) 55%) fixed, var(--bg);
+  color:var(--txt);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; overscroll-behavior-y:none;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--txt)}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#2a3a5c;border-radius:9px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- HEADER ---------- */
+header{
+  position:sticky;top:0;z-index:50;height:var(--hdr);
+  display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:rgba(10,14,20,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+.logo .pulse{width:11px;height:11px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(46,230,168,.6);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,230,168,.55)}70%{box-shadow:0 0 0 9px rgba(46,230,168,0)}100%{box-shadow:0 0 0 0 rgba(46,230,168,0)}}
+.logo small{display:block;font-size:10.5px;font-weight:600;color:var(--mut);letter-spacing:.4px}
+.hdr-spacer{flex:1}
+.chip-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:700;white-space:nowrap;
+  transition:border-color .15s, background .15s;
+}
+.chip-btn:hover{border-color:var(--acc);background:var(--card2)}
+.chip-btn.shield{border-color:rgba(46,230,168,.45);color:var(--ok)}
+.chip-btn.shield .cnt{background:rgba(255,84,112,.16);color:var(--bad);border-radius:999px;padding:1px 7px;font-size:11px}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.sync-dot.ok{background:var(--ok)} .sync-dot.warn{background:var(--warn)}
+#syncStatus{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mut);max-width:220px}
+#syncStatus span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- LAYOUT ---------- */
+#app{height:calc(100dvh - var(--hdr))}
+.view{display:none;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view.active{display:block}
+.split{display:grid;grid-template-columns:400px 1fr;height:100%}
+.pane{overflow-y:auto;height:100%;padding:14px}
+.pane-list{border-right:1px solid var(--line);background:rgba(13,19,32,.5)}
+.pane-detail{padding:20px 24px}
+@media(max-width:1100px){.split{grid-template-columns:340px 1fr}}
+
+/* ---------- LIST ---------- */
+.toolbar{position:sticky;top:-14px;z-index:5;background:linear-gradient(var(--bg2) 82%,transparent);padding:2px 0 10px;margin:-2px 0 4px}
+.search{
+  width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--txt);outline:none;font-size:14px;
+}
+.search:focus{border-color:var(--acc)}
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.pill{
+  padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);
+  font-size:12px;font-weight:700;color:var(--mut);transition:all .15s;white-space:nowrap;
+}
+.pill:hover{border-color:var(--acc);color:var(--txt)}
+.pill.on{background:rgba(56,225,255,.14);border-color:var(--acc);color:var(--acc)}
+.stats{display:flex;gap:8px;margin:10px 0 12px;flex-wrap:wrap}
+.stat{flex:1;min-width:86px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;text-align:center}
+.stat b{display:block;font-size:19px;line-height:1.2}
+.stat span{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+.stat.red b{color:var(--bad)} .stat.green b{color:var(--ok)} .stat.cyan b{color:var(--acc)}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--rad);
+  padding:13px 14px;margin-bottom:10px;cursor:pointer;position:relative;
+  transition:border-color .15s, transform .12s, background .15s;
+}
+.card:hover{border-color:#33507e;transform:translateY(-1px)}
+.card.sel{border-color:var(--acc);background:var(--card2);box-shadow:0 0 0 1px var(--acc)}
+.card.storico{opacity:.72;border-style:dashed}
+.card-top{display:flex;align-items:flex-start;gap:9px}
+.urg{width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px}
+.urg.red{background:var(--bad);animation:pulseR 1.8s infinite}
+.urg.green{background:var(--ok)}
+.urg.grey{background:var(--dim)}
+@keyframes pulseR{0%{box-shadow:0 0 0 0 rgba(255,84,112,.5)}70%{box-shadow:0 0 0 7px rgba(255,84,112,0)}100%{box-shadow:0 0 0 0 rgba(255,84,112,0)}}
+.card h3{font-size:14px;font-weight:700;line-height:1.35;flex:1}
+.card .ente{font-size:12px;color:var(--acc);font-weight:700;margin-bottom:2px}
+.card-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.tag{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:7px;letter-spacing:.3px}
+.tag.f1{background:rgba(46,230,168,.14);color:var(--f1)}
+.tag.f2{background:rgba(56,225,255,.13);color:var(--f2)}
+.tag.f3{background:rgba(255,200,87,.13);color:var(--f3)}
+.tag.f4{background:rgba(180,140,255,.14);color:var(--f4)}
+.tag.ti{background:rgba(46,230,168,.12);color:var(--ok);border:1px solid rgba(46,230,168,.3)}
+.tag.live{background:rgba(56,225,255,.12);color:var(--acc);border:1px solid rgba(56,225,255,.3)}
+.tag.hist{background:rgba(147,167,196,.14);color:var(--mut)}
+.tag.man{background:rgba(255,200,87,.13);color:var(--warn)}
+.card-dl{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:12px;color:var(--mut)}
+.card-dl b{color:var(--txt)}
+.card-dl .red{color:var(--bad);font-weight:800}
+.card-dl .green{color:var(--ok);font-weight:700}
+.aff-mini{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut)}
+.aff-bar{width:52px;height:5px;border-radius:5px;background:#22304a;overflow:hidden}
+.aff-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--acc),var(--ok))}
+.empty{padding:34px 16px;text-align:center;color:var(--mut);font-size:13.5px;border:1px dashed var(--line);border-radius:var(--rad)}
+
+/* ---------- DETAIL ---------- */
+.detail-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.detail-head h2{font-size:20px;line-height:1.3;flex:1;min-width:220px}
+.detail-head .ente{color:var(--acc);font-weight:800;font-size:13px;letter-spacing:.3px;text-transform:uppercase}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px;margin:16px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.kpi span{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:3px}
+.kpi b{font-size:15.5px}
+.kpi b.red{color:var(--bad)} .kpi b.green{color:var(--ok)} .kpi b.cyan{color:var(--acc)}
+.section{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:16px 18px;margin-bottom:14px}
+.section h4{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.section p{font-size:14px;color:#cdd9ea}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:11px;
+  font-weight:800;font-size:13px;border:1px solid var(--line);background:var(--card2);
+  transition:all .15s;
+}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,#0e7f96,#0a5f74);border-color:#17a2c0;color:#eafcff}
+.btn.primary:hover{filter:brightness(1.15)}
+.btn.green{background:rgba(46,230,168,.12);border-color:rgba(46,230,168,.4);color:var(--ok)}
+.btn.warn{background:rgba(255,200,87,.1);border-color:rgba(255,200,87,.4);color:var(--warn)}
+.btn.danger{background:rgba(255,84,112,.1);border-color:rgba(255,84,112,.4);color:var(--bad)}
+.btn-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.check{display:flex;align-items:flex-start;gap:10px;padding:8px 4px;border-bottom:1px solid rgba(35,50,80,.5);font-size:13.5px}
+.check:last-child{border-bottom:none}
+.check input{width:17px;height:17px;margin-top:2px;accent-color:var(--ok);flex:none;cursor:pointer}
+.check.done label{color:var(--dim);text-decoration:line-through}
+.check label{cursor:pointer;flex:1}
+.prog{height:8px;border-radius:8px;background:#22304a;overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));border-radius:8px;transition:width .3s}
+.prog-txt{font-size:11.5px;color:var(--mut)}
+.note{font-size:12.5px;color:var(--warn);background:rgba(255,200,87,.07);border:1px solid rgba(255,200,87,.25);border-radius:10px;padding:9px 12px;margin-top:10px}
+.note.red{color:var(--bad);background:rgba(255,84,112,.07);border-color:rgba(255,84,112,.3)}
+.note.green{color:var(--ok);background:rgba(46,230,168,.06);border-color:rgba(46,230,168,.25)}
+
+/* ---------- QUIZ ---------- */
+.quiz-wrap{max-width:760px;margin:0 auto;padding:18px 16px}
+.quiz-q{font-size:16.5px;font-weight:700;margin:14px 0;line-height:1.45}
+.opt{
+  display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:9px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card);font-size:14px;transition:all .12s;
+}
+.opt:hover:not(:disabled){border-color:var(--acc);background:var(--card2)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:rgba(46,230,168,.13);color:var(--ok);font-weight:700}
+.opt.wrong{border-color:var(--bad);background:rgba(255,84,112,.12);color:var(--bad)}
+.explain{border-left:3px solid var(--acc);background:var(--card);border-radius:0 12px 12px 0;padding:12px 15px;font-size:13.5px;color:#cdd9ea;margin:12px 0}
+.quiz-score{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.quiz-score b{color:var(--txt);font-size:16px}
+select.input, input.input, textarea.input{
+  width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:var(--card);outline:none;font-size:14px;
+}
+select.input:focus, input.input:focus, textarea.input:focus{border-color:var(--acc)}
+textarea.input{min-height:170px;resize:vertical;font-size:13px;line-height:1.5}
+
+/* ---------- SYNC ---------- */
+.sync-wrap{max-width:820px;margin:0 auto;padding:18px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.switch .tgl{width:46px;height:26px;border-radius:999px;background:#22304a;position:relative;transition:background .2s;flex:none}
+.switch .tgl::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#8fa3bf;top:3px;left:3px;transition:all .2s}
+.switch.on .tgl{background:rgba(46,230,168,.5)}
+.switch.on .tgl::after{left:23px;background:var(--ok)}
+
+/* ---------- BOTTOM NAV ---------- */
+#bottomNav{
+  display:none;position:fixed;bottom:0;left:0;right:0;z-index:60;
+  height:calc(var(--nav) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);
+  background:rgba(10,14,20,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+}
+#bottomNav .nav-inner{display:grid;grid-template-columns:repeat(4,1fr);height:var(--nav)}
+.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--dim);font-size:10.5px;font-weight:700;letter-spacing:.2px}
+.nav-btn .ico{font-size:20px;line-height:1}
+.nav-btn.on{color:var(--acc)}
+.nav-btn .bdg{position:absolute;transform:translate(16px,-12px);background:var(--bad);color:#fff;font-size:9px;font-weight:800;border-radius:999px;padding:1px 5px}
+
+/* ---------- MODAL / OVERLAY ---------- */
+.modal-bg{
+  display:none;position:fixed;inset:0;z-index:100;background:rgba(4,7,12,.72);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  align-items:flex-end;justify-content:center;
+}
+.modal-bg.open{display:flex}
+.modal{
+  background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;
+  width:100%;max-width:760px;max-height:86dvh;overflow-y:auto;padding:20px 20px calc(24px + env(safe-area-inset-bottom));
+  box-shadow:var(--shadow);
+}
+@media(min-width:760px){.modal-bg{align-items:center}.modal{border-radius:18px;max-height:82dvh}}
+.modal-h{display:flex;align-items:center;gap:10px;margin-bottom:14px;position:sticky;top:-20px;background:var(--bg2);padding:6px 0;z-index:2}
+.modal-h h3{flex:1;font-size:17px}
+.x-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:16px;color:var(--mut);flex:none}
+.x-btn:hover{color:var(--txt);border-color:var(--bad)}
+.shield-item{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px;background:var(--card)}
+.shield-item .t{font-size:13.5px;font-weight:700}
+.shield-item .r{font-size:12px;color:var(--mut);margin-top:3px}
+.reason{display:inline-block;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:7px;background:rgba(255,84,112,.14);color:var(--bad);margin-top:7px}
+.reason.verify{background:rgba(255,200,87,.14);color:var(--warn)}
+
+/* ---------- BONUS ---------- */
+#bonusOverlay{
+  display:none;position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;
+}
+#bonusOverlay.open{display:block}
+.bonus-hdr{
+  position:sticky;top:0;z-index:5;background:rgba(10,14,20,.9);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.bonus-hdr h2{font-size:17px;flex:1}
+.bonus-wrap{max-width:900px;margin:0 auto;padding:16px}
+.isee-box{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:14px 16px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.isee-box input{width:150px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);outline:none}
+.isee-box input:focus{border-color:var(--acc)}
+.bonus-card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:16px 18px;margin-bottom:12px}
+.bonus-card.eligible{border-color:rgba(46,230,168,.5)}
+.bonus-card h3{font-size:15.5px;margin-bottom:6px}
+.bonus-card .desc{font-size:13.5px;color:#cdd9ea;margin:8px 0}
+.bonus-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.btag{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:7px}
+.btag.naz{background:rgba(56,225,255,.13);color:var(--acc)}
+.btag.loc{background:rgba(180,140,255,.15);color:var(--vio)}
+.btag.imp{background:rgba(46,230,168,.13);color:var(--ok)}
+.btag.sog{background:rgba(255,200,87,.13);color:var(--warn)}
+.btag.auto{background:rgba(46,230,168,.1);color:var(--ok);border:1px solid rgba(46,230,168,.3)}
+.btag.chiuso{background:rgba(147,167,196,.14);color:var(--mut)}
+.bonus-card ol{margin:8px 0 8px 20px;font-size:13px;color:#cdd9ea}
+.bonus-card ol li{margin-bottom:5px}
+.bonus-card .how-t{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--acc);margin-top:10px}
+.elig{font-size:12px;font-weight:800;margin-top:8px}
+.elig.yes{color:var(--ok)} .elig.no{color:var(--bad)}
+
+/* ---------- TOAST ---------- */
+#toast{
+  position:fixed;left:50%;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:var(--card2);border:1px solid var(--acc);color:var(--txt);padding:11px 18px;border-radius:12px;
+  font-size:13.5px;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:all .25s;max-width:90vw;text-align:center;
+  box-shadow:var(--shadow);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(min-width:920px){#toast{bottom:24px}}
+
+/* ---------- RESPONSIVE ---------- */
+@media(max-width:919px){
+  #bottomNav{display:block}
+  #app{height:calc(100dvh - var(--hdr));padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
+  .split{display:block;height:auto}
+  .pane{height:auto;overflow:visible}
+  .pane-list{border-right:none}
+  .pane-detail{display:none}
+  #view-lista .pane-list{padding-bottom:20px}
+  .view{padding-bottom:10px}
+  header{padding:0 10px;gap:7px}
+  .logo small{display:none}
+  #syncStatus{display:none}
+  .chip-btn{padding:6px 10px;font-size:11.5px}
+  .hdr-bonus-txt{display:none}
+}
+@media(min-width:920px){
+  .mobile-only{display:none !important}
+}
+@media(max-width:919px){
+  .desktop-only{display:none !important}
+}
+.skeleton{color:var(--dim);font-size:13px;padding:20px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="pulse"></span>
+    <div>SardegnaConcorsi <span style="color:var(--acc)">Radar</span><small>ORIGINE: SAN SPERATE (SU) · SOLO TEMPO INDETERMINATO</small></div>
+  </div>
+  <div class="hdr-spacer"></div>
+  <div id="syncStatus"><i class="sync-dot" id="syncDot"></i><span id="syncTxt">Baseline 13/12/2026</span></div>
+  <button class="chip-btn shield" data-action="open-shield" title="Registro trasparente degli scarti">🛡 Scudo TI <span class="cnt" id="shieldCnt">0</span></button>
+  <button class="chip-btn" data-action="open-bonus">🎁 <span class="hdr-bonus-txt">Bonus ISEE &lt;20k</span><span class="mobile-only">ISEE</span></button>
+</header>
+
+<div id="app">
+
+  <!-- ============ LISTA ============ -->
+  <main class="view active" id="view-lista">
+    <div class="split">
+      <div class="pane pane-list">
+        <div class="toolbar">
+          <input class="search" id="searchBox" type="search" placeholder="🔍 Cerca ente, profilo, comune, materia…" autocomplete="off">
+          <div class="pills" id="filterPills">
+            <button class="pill on" data-action="set-filter" data-f="attivi">Tutti gli attivi</button>
+            <button class="pill" data-action="set-filter" data-f="km25">Entro 25 km</button>
+            <button class="pill" data-action="set-filter" data-f="sud60">Sud Sardegna &lt;60 km</button>
+            <button class="pill" data-action="set-filter" data-f="top">Top Match profilo</button>
+            <button class="pill" data-action="set-filter" data-f="benchmark">Benchmark storici</button>
+          </div>
+        </div>
+        <div class="stats" id="statsStrip"></div>
+        <div id="listBox"></div>
+      </div>
+      <div class="pane pane-detail desktop-only" id="detailDesktop"></div>
+    </div>
+  </main>
+
+  <!-- ============ STRATEGIA ============ -->
+  <main class="view" id="view-strategia">
+    <div class="pane" style="max-width:860px;margin:0 auto" id="detailMobile"></div>
+  </main>
+
+  <!-- ============ QUIZ ============ -->
+  <main class="view" id="view-quiz">
+    <div class="quiz-wrap" id="quizBox"></div>
+  </main>
+
+  <!-- ============ SYNC ============ -->
+  <main class="view" id="view-sync">
+    <div class="sync-wrap" id="syncBox"></div>
+  </main>
+</div>
+
+<!-- ============ BOTTOM NAV (mobile) ============ -->
+<nav id="bottomNav">
+  <div class="nav-inner">
+    <button class="nav-btn on" data-action="nav" data-v="lista"><span class="ico">📡</span>Lista</button>
+    <button class="nav-btn" data-action="nav" data-v="strategia"><span class="ico">🎯</span>Strategia</button>
+    <button class="nav-btn" data-action="nav" data-v="quiz"><span class="ico">🧠</span>Quiz</button>
+    <button class="nav-btn" data-action="nav" data-v="sync"><span class="ico">🔄</span>Sync / +Nuovo</button>
+  </div>
+</nav>
+
+<!-- ============ SHIELD MODAL ============ -->
+<div class="modal-bg" id="shieldModal">
+  <div class="modal">
+    <div class="modal-h">
+      <h3>🛡 Registro Scudo — elementi scartati</h3>
+      <button class="x-btn" data-action="close-shield">✕</button>
+    </div>
+    <p style="font-size:13px;color:var(--mut);margin-bottom:12px">
+      Lo Scudo mostra <b style="color:var(--ok)">esclusivamente</b> assunzioni a <b>tempo indeterminato</b> (incluso apprendistato professionalizzante).
+      Tutto ciò che segue è stato scartato automaticamente, con motivo e fonte verificabile. Nessuna scatola nera.
+    </p>
+    <div id="shieldList"></div>
+  </div>
+</div>
+
+<!-- ============ BONUS OVERLAY ============ -->
+<div id="bonusOverlay">
+  <div class="bonus-hdr">
+    <h2>🎁 Bonus &amp; Agevolazioni — ISEE sotto 20.000 €</h2>
+    <button class="x-btn" data-action="close-bonus">✕</button>
+  </div>
+  <div class="bonus-wrap">
+    <div class="isee-box">
+      <div style="flex:1;min-width:200px">
+        <b style="font-size:13.5px">Simulatore di accessibilità</b>
+        <div style="font-size:12px;color:var(--mut)">Inserisci il tuo ISEE: evidenzio i bonus accessibili e quelli fuori soglia.</div>
+      </div>
+      <input type="number" id="iseeInput" min="0" step="100" placeholder="ISEE €">
+      <button class="btn primary" data-action="apply-isee">Verifica</button>
+    </div>
+    <div class="pills" style="margin-bottom:14px" id="bonusPills">
+      <button class="pill on" data-action="bonus-filter" data-b="tutti">Tutti</button>
+      <button class="pill" data-action="bonus-filter" data-b="naz">🇮🇹 Nazionali</button>
+      <button class="pill" data-action="bonus-filter" data-b="loc">🏝 Locali Sardegna</button>
+    </div>
+    <div id="bonusList"></div>
+    <p style="font-size:11.5px;color:var(--dim);margin:16px 0 30px">
+      ⚠️ Importi e soglie aggiornati alle fonti ufficiali 2026 (INPS, ARERA, EGAS, ERSU). Le finestre di domanda cambiano ogni anno:
+      verifica sempre il bando/avviso ufficiale prima di inviare. Aggiorna l'ISEE ogni anno (DSU gratuita al CAF o precompilata INPS): è la chiave che apre quasi tutte queste misure.
+    </p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   SardegnaConcorsi Radar — Vanilla ES6+, zero dipendenze runtime.
+   Origine: San Sperate (SU). Scudo: solo Tempo Indeterminato.
+   ===================================================================== */
+
+/* ---------------- DISTANZE STRADALI DA SAN SPERATE (km / min auto) ---------------- */
+const DIST = {
+  "san sperate":[0,0],"villasor":[6,8],"decimomannu":[8,10],"monastir":[9,12],"decimoputzu":[12,14],
+  "sestu":[13,16],"serramanna":[12,14],"assemini":[15,18],"samassi":[16,18],"elmas":[17,19],
+  "uta":[18,20],"ussana":[18,20],"vallermosa":[20,22],"monserrato":[21,23],"cagliari":[22,26],
+  "selargius":[24,26],"settimо san pietro":[26,27],"quartucciu":[27,28],"dolianova":[28,30],
+  "quartu sant'elena":[30,32],"quartu sant elena":[30,32],"sinnai":[30,33],"capoterra":[28,30],
+  "senorbì":[30,32],"senorbi":[30,32],"sanluri":[30,30],"villaspeciosa":[15,17],"serrenti":[20,22],
+  "nuraminis":[15,17],"samatzai":[20,22],"guasila":[35,35],"mandas":[45,45],"villacidro":[35,38],
+  "san gavino monreale":[36,36],"guspini":[46,45],"arbus":[52,50],"pula":[45,45],"sarroch":[40,40],
+  "villa san pietro":[42,42],"carbonia":[68,58],"iglesias":[62,52],"sant'antioco":[82,70],
+  "sant antioco":[82,70],"portoscuso":[75,62],"carloforte":[95,85],"oristano":[88,65],
+  "marrubiu":[80,60],"cabras":[95,72],"cuglieri":[120,95],"narbolia":[100,78],"nuoro":[160,115],
+  "ollolai":[175,130],"desulo":[150,120],"elini":[120,100],"barisardo":[115,95],"tortolì":[120,100],
+  "tortoli":[120,100],"lanusei":[115,95],"muravera":[65,60],"san vito":[60,55],"gesico":[45,45],
+  "barumini":[55,50],"isili":[70,60],"sassari":[195,130],"alghero":[225,150],"osilo":[205,140],
+  "ittiri":[210,140],"bessude":[215,145],"olbia":[255,160],"palau":[265,170],
+  "trinità d'agultu e vignola":[240,160],"trinita d'agultu e vignola":[240,160],"trinità d'agultu":[240,160],
+  "budoni":[240,155],"tempio pausania":[240,160],"oschiri":[220,145],"bonorva":[150,105],
+  "macomer":[130,90],"abbasanta":[110,80],"ghilarza":[105,78],"laconi":[90,75],"aritzo":[120,100],
+  "sorgono":[110,95],"tonara":[125,105],"donori":[30,32],"soleminis":[25,27],"serdiana":[25,27],
+  "nurri":[60,55],"orroli":[55,50],"genoni":[60,55],"lunamatrona":[40,38],"villamar":[45,42],
+  "segariu":[35,33],"furtei":[30,30],"tuili":[45,43],"gesturi":[50,48],"las plassas":[52,48],
+  "villanovafranca":[40,38],"pauli arbarei":[42,40],"sant'anna arresi":[80,68],"perfugas":[210,140]
+};
+const PROV_FALLBACK = {"CA":[25,28],"SU":[60,55],"OR":[90,70],"NU":[150,110],"SS":[200,135],"OT":[250,160],"OG":[115,95]};
+
+function fasciaOf(km){ return km<15?1:km<30?2:km<60?3:4; }
+const FASCIA_LABEL = {1:"Fascia 1 · <15 km",2:"Fascia 2 · <30 km (CA+hinterland)",3:"Fascia 3 · <60 km (Sud Sardegna)",4:"Fascia 4 · resto regione"};
+const stripAcc = s => String(s||"").toLowerCase().replace(/[’]/g,"'").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const DIST_N = {}; for(const k in DIST) DIST_N[stripAcc(k)] = DIST[k];
+
+function findComune(text){
+  if(!text) return null;
+  const t = " " + stripAcc(text) + " ";
+  const names = Object.keys(DIST_N).sort((a,b)=>b.length-a.length);
+  for(const n of names){
+    if(n==="san sperate") continue;
+    if(t.includes(" "+n+" ") || t.includes(" "+n+",") || t.includes(" "+n+")") || t.includes("di "+n+" ") || t.includes("comune di "+n)) return n;
+  }
+  return null;
+}
+function distanceFor(comune, prov){
+  const c = stripAcc(comune||"");
+  if(DIST_N[c]){ const [km,min]=DIST_N[c]; return {km,min,fascia:fasciaOf(km),stima:false}; }
+  const p = (prov||"").toUpperCase().match(/\b(CA|SU|OR|NU|SS|OT|OG)\b/);
+  if(p){ const [km,min]=PROV_FALLBACK[p[1]]; return {km,min,fascia:fasciaOf(km),stima:true}; }
+  return {km:120,min:90,fascia:4,stima:true};
+}
+
+/* ---------------- SCUDO DI FILTRAGGIO FERREO ---------------- */
+const SHIELD_RULES = [
+  {id:"mobilita", re:/mobilit[àa]|passaggio diretto|art\.?\s*30\s*(del|d\.?lgs)|progressione verticale|scavalco|comando\b|riservat[ao]\s+(a[l]?\s+)?(personale|dipendenti|docenti|interni)|personale\s+(gi[àa]\s+)?in servizio|riservata\s+al\s+personale|essere\s+(in servizio|dipendente|docente)|docenti\s+a\s+tempo\s+indeterminato|gi[àa]\s+in servizio/i,
+   label:"Mobilità / riservata a dipendenti PA", why:"Riservata a chi è già dipendente PA: non accessibile dall'esterno."},
+  {id:"td", re:/tempo\s+determinato|a\s+termine|contratto\s+di\s+(lavoro\s+)?durata|della\s+durata\s+di\s+\d+\s*(mesi|anno|anni)|\d+\s*mesi\s*(prorogabil|salvo)|art\.?\s*(90|110)\s*(del|d\.?lgs|tuel)|sostituzione\s+(di\s+)?personale|stagionale|supplenza|incarico\s+a\s+tempo/i,
+   label:"Tempo Determinato / a termine", why:"Contratto a termine (TD, PNRR a termine, art.90/110 TUEL, sostituzioni): viola il requisito di stabilità."},
+  {id:"cococo", re:/co\.?co\.?co\.?|collaborazione\s+coordinata|partita\s+iva|lavoro\s+autonomo|prestazione\s+occasionale|incarico\s+professionale|libero\s+professionista/i,
+   label:"Co.Co.Co. / P.IVA / incarico", why:"Non è lavoro subordinato stabile: collaborazione, partita IVA o incarico autonomo."},
+  {id:"borsa", re:/borsa\s+di\s+studio|assegno\s+di\s+ricerca|dottorato|tirocinio|stage\b|percorso\s+formativo\s+non\s+lavorativo/i,
+   label:"Borsa / tirocinio / ricerca", why:"Borsa di studio, assegno di ricerca o tirocinio: non è assunzione."}
+];
+function shieldCheck(text){
+  let t = String(text||"");
+  // normalizza le varianti reali dei bandi: "tempo pieno e indeterminato", "tempo indeterminato e pieno", ecc.
+  t = t.replace(/tempo\s+(pieno|parziale)\s+(e|ed)\s+indeterminato/gi,"tempo indeterminato")
+       .replace(/tempo\s+indeterminato\s+(e|ed)\s+(pieno|parziale)/gi,"tempo indeterminato");
+  for(const r of SHIELD_RULES){
+    if(r.re.test(t)) return {pass:false, rule:r.id, label:r.label, why:r.why};
+  }
+  if(/tempo\s+indeterminato|apprendistato\s+professionalizzante/i.test(t))
+    return {pass:true, rule:"ti", label:"Tempo Indeterminato ✓", why:"Contratto stabile verificato sul testo del bando."};
+  return {pass:false, rule:"verify", label:"Contratto non specificato", why:"Il testo non dichiara il tipo di contratto: serve verifica manuale del bando prima dell'inserimento.", verify:true};
+}
+
+/* ---------------- BASELINE VERIFICATA (fonti consultate il 13/12/2026) ---------------- */
+const BASELINE_VERSION = "2026-12-13";
+const BASELINE = [
+  {
+    id:"ca-gpg-2026", ente:"Comune di Cagliari", titolo:"8 Guardie Particolari Giurate Armate — Area Operatori Esperti",
+    comune:"cagliari", prov:"CA", contratto:"Tempo pieno e indeterminato", posti:8,
+    scadenza:"2026-12-18T12:00", titoloStudio:"Licenza media + qualifica professionale inerente al profilo",
+    inpaId:"1a3c43e8edf5420a89f789ff3d1cd5f4",
+    fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=1a3c43e8edf5420a89f789ff3d1cd5f4",
+    pdf:"https://portale.inpa.gov.it/api/media/eab75328-805e-4368-8b0b-301e4c413ee9",
+    subjects:["gpg","amm","info"], affinita:45,
+    affNota:"Richiede qualifica professionale inerente + requisiti per nomina prefettizia ex art.138 TULPS e porto d'armi di servizio. Il tuo diploma informatico NON sostituisce la qualifica: verifica il bando prima di candidarti.",
+    riserve:"3 posti riservati volontari FF.AA. + 1 operatore volontario servizio civile",
+    prove:"Prova scritta a test + prova orale con accertamento di inglese e informatica",
+    studio:"Vigilanza e custodia del patrimonio comunale: è il bando con più posti (8) tra quelli aperti nel cagliaritano, a 22 km da San Sperate. Attenzione però: non è un profilo amministrativo. Servono la qualifica professionale inerente, i requisiti per la nomina a GPG (art.138 TULPS) e il porto d'armi. Con il tuo diploma informatico/elettronico hai un vantaggio naturale sull'accertamento di informatica della prova orale e sulla parte di videosorveglianza/controllo accessi. Strategia: 1) scarica il PDF e verifica SUBITO se la tua qualifica è ammessa; 2) se sì, punta tutto su TULPS, regolamento di esecuzione e nozioni di pubblica sicurezza; 3) ripassa inglese tecnico e informatica di base (reti, CAD, GDPR) dove puoi fare la differenza rispetto agli altri candidati. Scadenza ravvicinata (18/12 ore 12:00): la domanda su inPA va inviata entro pochi giorni.",
+    extraCheck:["Verifica sul PDF che la tua qualifica professionale sia tra quelle ammesse","Controlla i requisiti per la nomina prefettizia ex art.138 TULPS e il porto d'armi","Verifica le riserve FF.AA./servizio civile applicabili a te"]
+  },
+  {
+    id:"palau-istr-2026", ente:"Comune di Palau", titolo:"1 Istruttore Amministrativo — servizi bibliotecari e pubblica istruzione",
+    comune:"palau", prov:"SS", contratto:"Tempo pieno e indeterminato", posti:1,
+    scadenza:"2026-12-24T23:59", titoloStudio:"Diploma di istruzione secondaria di secondo grado",
+    inpaId:"74c66aa884664059b005b44574bb438c",
+    fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=74c66aa884664059b005b44574bb438c",
+    pdf:"", subjects:["amm","info"], affinita:72,
+    affNota:"Diploma accessibile. Competenze bibliotecarie/istruzione: il tuo background informatico aiuta su catalogazione digitale e servizi online.",
+    prove:"Prove d'esame secondo bando (amministrativo + competenze su servizi bibliotecari e istruzione)",
+    studio:"Istruttore amministrativo (area istruttori, ex cat. C) con focus su biblioteca e pubblica istruzione: accesso con qualsiasi diploma quinquennale, quindi il tuo è valido. È in Gallura (~265 km, 2h40): valuta solo se sei disposto a trasferirti o a fare il pendolare estremo. Il piano di studio standard è diritto amministrativo (L.241/90), enti locali (TUEL 267/2000), pubblico impiego (D.Lgs 165/2001) e CCNL Funzioni Locali. Il tuo vantaggio da perito informatico: servizi digitali al cittadino, gestione informatizzata del catalogo bibliotecario, SPID/CIE e CAD. Integra con nozioni di legislazione scolastica e promozione della lettura. Scadenza 24/12: domanda su inPA prima di Natale.",
+    extraCheck:["Valuta concretamente trasferimento/pendolarismo in Gallura prima di candidarti"]
+  },
+  {
+    id:"trinita-amm-2027", ente:"Comune di Trinità d'Agultu e Vignola", titolo:"1 Istruttore Amministrativo — Area degli Istruttori",
+    comune:"trinità d'agultu e vignola", prov:"SS", contratto:"Tempo pieno e indeterminato", posti:1,
+    scadenza:"2027-01-03T23:59", titoloStudio:"Diploma di istruzione secondaria di secondo grado",
+    inpaId:"d6d113573a5e49858e0ef834ff065e5a",
+    fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=d6d113573a5e49858e0ef834ff065e5a",
+    pdf:"", subjects:["amm","cont","info"], affinita:75,
+    affNota:"Diploma accessibile, profilo amministrativo puro: ottima palestra per i concorsi amministrativi del cagliaritano.",
+    prove:"Concorso per esami",
+    studio:"Classico istruttore amministrativo da diploma: è il profilo più 'riutilizzabile' per la tua strategia, perché le materie (L.241/90, TUEL, 165/2001, contabilità di base, CAD) sono le stesse dei concorsi di Cagliari e hinterland che usciranno. Sede lontana (~240 km): trattalo come obiettivo secondario o come allenamento ad alto valore. Pianifica 3 settimane: settimana 1 procedimento amministrativo e accesso agli atti; settimana 2 enti locali e ordinamento finanziario; settimana 3 quiz a raffica + informatica giuridica (CAD, SPID, firme digitali). Domanda entro il 3/1/2027 su inPA.",
+    extraCheck:[]
+  },
+  {
+    id:"trinita-vig-2027", ente:"Comune di Trinità d'Agultu e Vignola", titolo:"1 Istruttore di Vigilanza — Agente di Polizia Locale",
+    comune:"trinità d'agultu e vignola", prov:"SS", contratto:"Tempo pieno e indeterminato", posti:1,
+    scadenza:"2027-01-03T23:59", titoloStudio:"Diploma quinquennale che consenta accesso all'università",
+    inpaId:"a82700cde2e74c0cbcafe8423abfc8a6",
+    fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=a82700cde2e74c0cbcafe8423abfc8a6",
+    pdf:"", subjects:["vig","amm"], affinita:62,
+    affNota:"Diploma accessibile. Di norma richiesti patente B e idoneità psico-fisica: verifica il bando. Profilo diverso dal tuo ramo, ma_quizabile con studio mirato.",
+    prove:"Concorso per esami (polizia locale, sanzioni, codice della strada)",
+    studio:"Agente di polizia locale: materie molto tecniche ma 'chiuse' e quindi studiabili in modo intensivo — L.689/1981 (sanzioni amministrative), D.Lgs 285/1992 (Codice della Strada), L.65/1986 (polizia locale), TULPS e L.241/90. Con il tuo diploma sei ammesso; verifica patente B e requisiti di idoneità. Il ragionamento logico-tecnico da perito informatico aiuta sulla parte di accertamenti strumentali (autovelox, etilometri) e verbalizzazione digitale. Sede in Gallura: stessa valutazione di trasferimento del bando amministrativo dello stesso comune. Domanda entro il 3/1/2027.",
+    extraCheck:["Verifica requisito patente B e idoneità psico-fisica sul bando"]
+  },
+  {
+    id:"cip-ss-rag-2027", ente:"Consorzio Industriale Provinciale di Sassari", titolo:"1 Impiegato Ragioniere — Cat. B2, CCNL Consorzi ed Enti di Sviluppo Industriale",
+    comune:"sassari", prov:"SS", contratto:"Tempo pieno e indeterminato", posti:1,
+    scadenza:"2027-01-03T13:00", titoloStudio:"Diploma AFM / SIA o Ragioniere e Perito Commerciale (vecchio ordinamento)",
+    inpaId:"", fonte:"https://www.cipsassari.it/albo-pretorio/atti-in-pubblicazione/?action=visatto&id=55873",
+    pdf:"", subjects:["cont","amm"], affinita:35,
+    affNota:"⚠️ TITOLO DI STUDIO: ammessi solo diplomi AFM/SIA/Ragioniere. Il diploma di perito informatico/elettronico NON è tra quelli elencati, salvo diversa equiparazione nel bando. Verifica prima di investire tempo.",
+    prove:"Selezione per titoli e colloquio",
+    studio:"Profilo contabile puro (ragioniere B2) in un consorzio industriale: selezione per titoli e colloquio, niente quiz. Le materie sarebbero contabilità generale, IVA, bilancio e TUEL. PRIMA però verifica il requisito di titolo: il bando elenca AFM, SIA e Ragioniere/Perito Commerciale; il tuo diploma informatico/elettronico non compare. Se non è equiparato, questo bando non è accessibile e va trattato solo come benchmark di studio contabile. Scadenza 3/1/2027 ore 13:00.",
+    extraCheck:["Verifica equiparazione del tuo diploma con AFM/SIA/Ragioniere: se non ammesso, archivia come benchmark"]
+  },
+  {
+    id:"olbia-funz-2026", ente:"Comune di Olbia", titolo:"1 Funzionario Amministrativo-Contabile — Area Funzionari/EQ (riserva prioritaria L.68/99)",
+    comune:"olbia", prov:"SS", contratto:"Tempo pieno e indeterminato", posti:1,
+    scadenza:"2026-12-31T23:59", titoloStudio:"LAUREA (classe prevista dal bando)",
+    inpaId:"", fonte:"https://servizi.comune.olbia.ot.it/L190/sezione/show/753974?idSezione=68",
+    pdf:"", subjects:["amm","cont"], affinita:15,
+    affNota:"⛔ Richiede LAUREA: non accessibile con il solo diploma. Inserito per trasparenza del radar; utile come benchmark delle materie da funzionario.",
+    prove:"Concorso per soli esami",
+    studio:"Funzionario amministrativo-contabile (ex cat. D): richiede laurea, quindi con il tuo diploma attuale non puoi candidarti. Tienilo come mappa di studio 'di livello superiore': bilanciamento interessi, contabilità armonizzata (D.Lgs 118/2011), contratti pubblici (D.Lgs 36/2023), anticorruzione e trasparenza. Se un giorno prenderai una laurea (anche triennale, con ISEE<20k hai la no-tax area), questi saranno i tuoi concorsi target. Riserva prioritaria per categorie protette L.68/99.",
+    extraCheck:[]
+  },
+  /* ---- BENCHMARK STORICI (scaduti, valore di studio) ---- */
+  {
+    id:"decimoputzu-2026", ente:"Comune di Decimoputzu", titolo:"2 Istruttori Amministrativo Contabile — Area Istruttori",
+    comune:"decimoputzu", prov:"SU", contratto:"Tempo pieno e indeterminato", posti:2,
+    scadenza:"2026-11-30T23:59", titoloStudio:"Diploma quinquennale", storico:true,
+    statoNota:"Chiuso il 30/11/2026 · preselezione svolta il 04/12/2026",
+    inpaId:"105a7fc0637747f29c18a51da6fde90b",
+    fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso?concorso_id=105a7fc0637747f29c18a51da6fde90b",
+    pdf:"", subjects:["amm","cont","info"], affinita:88,
+    affNota:"Benchmark PERFETTO per te: 12 km da San Sperate (Fascia 1), diploma, profilo amministrativo-contabile. Usa le sue materie come piano di studio principale.",
+    prove:"Concorso per soli esami con preselezione",
+    studio:"Questo è il tuo benchmark di riferimento: Decimoputzu è a 12 km da San Sperate, cercava 2 istruttori amministrativo-contabili con diploma, assunzione 2026/2027 (Area Economico Finanziaria e Area Sociale). I termini sono chiusi (30/11) ma il programma d'esame è la mappa esatta di ciò che devi studiare per i prossimi concorsi dell'hinterland: diritto amministrativo, contabilità comunale, tributi locali, informatica. Quando uscirà il prossimo bando simile (e uscirà: i piccoli comuni del Campidano assumono a ciclo continuo), sarai già pronto.",
+    extraCheck:["Recupera il programma d'esame dal bando come piano di studio permanente"]
+  },
+  {
+    id:"ca-info-2026", ente:"Comune di Cagliari", titolo:"7 posti: Istruttori e Funzionari Informatici — Area Istruttori/Funzionari",
+    comune:"cagliari", prov:"CA", contratto:"Tempo pieno e indeterminato", posti:7,
+    scadenza:"2026-08-12T23:59", titoloStudio:"Diploma (istruttori) / Laurea (funzionari)", storico:true,
+    statoNota:"Termini chiusi · ammessi alla scritta: 210 istruttori, 109 funzionari (ago 2026) · prove in corso",
+    inpaId:"", fonte:"https://www.concorsando.it/blog/concorso-comune-cagliari-istruttori-e-funzionari-informatici-2026/",
+    pdf:"", subjects:["info","amm"], affinita:95,
+    affNota:"Il concorso più affine al tuo diploma in assoluto (informatico, Cagliari, TI). Termini chiusi: monitora il sito del Comune per riaperture/nuovi bandi e usa la banca dati come allenamento.",
+    prove:"Prova scritta (210/109 ammessi con riserva ad agosto 2026)",
+    studio:"Il concorso 'perfetto' per il tuo profilo: istruttore informatico al Comune di Cagliari, tempo indeterminato, diploma. I termini sono chiusi e le prove sono in corso, ma vale come benchmark massimo: recupera il programma (sistemi informativi, reti, database, sicurezza, CAD, GDPR, L.241/90) e allenati con la banca dati. Con 210 candidati ammessi su un posto da istruttore, la lezione strategica è: appena esce un bando informatico nel raggio di 30 km, la domanda va inviata il PRIMO giorno e la preparazione deve essere già a regime. Questo radar serve esattamente a non perderlo.",
+    extraCheck:["Monitora comune.cagliari.it per nuovi bandi informatici (il prossimo potrebbe uscire a breve)"]
+  },
+  {
+    id:"santantioco-2026", ente:"Comune di Sant'Antioco", titolo:"5 Istruttori Amministrativo Contabili — Area Istruttori",
+    comune:"sant'antioco", prov:"SU", contratto:"Tempo pieno e indeterminato", posti:5,
+    scadenza:"2026-08-28T23:59", titoloStudio:"Diploma di scuola secondaria di secondo grado", storico:true,
+    statoNota:"Chiuso il 28/08/2026 · assunzioni scaglionate 2026-2028",
+    inpaId:"", fonte:"https://www.concorsando.it/blog/concorso-comune-santantioco-istruttori-amministrativi-2026/",
+    pdf:"", subjects:["amm","cont"], affinita:80,
+    affNota:"Benchmark Sulcis: 5 posti con diploma, profilo amministrativo-contabile. Ottimo programma di studio per i concorsi del Sud Sardegna.",
+    prove:"Concorso per soli esami",
+    studio:"Sant'Antioco cercava 5 istruttori amministrativo-contabili con diploma (2 nel 2026, 2 nel 2027, 1 nel 2028): dimostra che nel Sulcis le assunzioni sono programmate su più anni e che i profili amministrativo-contabili dominano. Termini chiusi (28/8), ma il programma — demografici, tributi, contabilità — è identico a quello dei concorsi che usciranno in Fascia 3. Allenati su questi temi e tieni il radar acceso: la graduatoria e le riaperture vanno monitorate.",
+    extraCheck:[]
+  }
+];
+
+/* ---------------- REGISTRO SCARTI VERIFICATI (baseline) ---------------- */
+const BASELINE_SHIELD = [
+  {ente:"Università di Cagliari — Dip. Scienze Biomediche", titolo:"1 Collaboratore Amministrativo (scad. 22/12/2026)", rule:"td", label:"Tempo Determinato (13 mesi)", why:"Selezione per progetti di ricerca a tempo determinato di 13 mesi: gli aggregatori lo elencano tra gli 'aperti', ma NON è indeterminato.", fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=3559a5d5349b424990a1b36864414615", data:"2026-12-13"},
+  {ente:"Comunità Montana Gennargentu Mandrolisai", titolo:"1 Istruttore Amministrativo (scad. 20/12/2026)", rule:"td", label:"Tempo Determinato (12 mesi)", why:"Rapporto a tempo determinato e pieno per 12 mesi, salvo proroga (Ufficio di Piano PLUS).", fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=e4ddeb570f33424fb09cc282abc926a8", data:"2026-12-13"},
+  {ente:"INAF — Osservatorio Astronomico di Cagliari", titolo:"1 Tecnologo (scad. 27/12/2026)", rule:"td", label:"Tempo Determinato (1 anno)", why:"Contratto a tempo determinato di un anno prorogabile.", fonte:"http://www.inaf.it/it/lavora-con-noi/concorsi-e-selezioni/posizioni-a-tempo-determinato/tecnologi/2026inaftec-oca-105011891-005", data:"2026-12-13"},
+  {ente:"INAF — Osservatorio Astronomico di Cagliari", titolo:"1 Funzionario di Amministrazione (scad. 08/01/2027)", rule:"td", label:"Tempo Determinato (1 anno)", why:"Contratto a tempo determinato di un anno prorogabile.", fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=fd33dc00f6da4c36b7ad9fdff59d0d76", data:"2026-12-13"},
+  {ente:"Autorità di Sistema Portuale del Mare di Sardegna", titolo:"1 Impiegato Tecnico — Porto Torres (scad. 22/12/2026)", rule:"td", label:"Tempo Determinato (sostituzione)", why:"Assunzione a termine per sostituzione di personale assente con diritto alla conservazione del posto.", fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=9163292aa79341c0aedb3ba02484d6aa", data:"2026-12-13"},
+  {ente:"Comune di Monserrato", titolo:"1 Istruttore Amministrativo (scad. ~04/01/2027)", rule:"mobilita", label:"Mobilità art.30 D.Lgs 165/2001", why:"Riservata a dipendenti PA già in servizio a tempo indeterminato, Area Istruttori.", fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=5ae6b92ae580422fa6a3eb89786e543d", data:"2026-12-13"},
+  {ente:"Comune di Sinnai", titolo:"1 Istruttore Amministrativo Contabile (scad. 31/12/2026)", rule:"mobilita", label:"Mobilità art.30 D.Lgs 165/2001", why:"Riservata a dipendenti di ruolo PA. Vicino (30 km) ma non accessibile dall'esterno.", fonte:"https://servizi.comune.sinnai.ca.it/openweb/trasparenza/pagina.php?id=28", data:"2026-12-13"},
+  {ente:"Comune di Villaspeciosa", titolo:"1 Funzionario Polizia Locale (scad. 19/12/2026)", rule:"mobilita", label:"Mobilità art.30 D.Lgs 165/2001", why:"Riservata a Funzionari di Polizia Locale già in servizio a tempo indeterminato.", fonte:"https://sac1-hs.halleysac.it/villaspeciosa/zf/index.php/bandi-di-concorso/index/dettaglio/bando/14", data:"2026-12-13"},
+  {ente:"Comune di Tortolì", titolo:"1 Funzionario di Polizia Locale (scad. 04/01/2027)", rule:"mobilita", label:"Mobilità art.30 D.Lgs 165/2001", why:"Riservata a dipendenti PA con stessa area contrattuale e profilo.", fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=42fa81e4ab584c64bdff5d2925307fca", data:"2026-12-13"},
+  {ente:"Unione di Comuni Marghine", titolo:"1 Funzionario Tecnico (scad. 14/12/2026)", rule:"td", label:"TD part-time + riservata interni", why:"Doppia violazione: tempo determinato 18h/sett. ex art.92 TUEL E selezione riservata a personale già in servizio.", fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=a5534450823e4b71a6bff72d11ae9047", data:"2026-12-13"},
+  {ente:"Conservatorio Statale di Musica L. Canepa — Sassari", titolo:"1 Docente di prima fascia — Violino (scad. 19/12/2026)", rule:"mobilita", label:"Riservata a docenti già in servizio", why:"Richiede abilitazione artistica nazionale ed essere già docenti a tempo indeterminato nel medesimo settore.", fonte:"https://www.conservatorio.sassari.it/post/view/-9223372036854762914", data:"2026-12-13"},
+  {ente:"Comune di Narbolia", titolo:"1 Istruttore Amministrativo — progressione verticale (scad. ~16/12/2026)", rule:"mobilita", label:"Progressione verticale interna", why:"Procedura di progressione verticale riservata a dipendenti interni dell'ente.", fonte:"https://www.piattaformaconcorsi.it/concorsi/regione/sardegna", data:"2026-12-13"},
+  {ente:"Università di Cagliari", titolo:"3 avvisi di mobilità (scad. 30/12/2026 e 04/01/2027)", rule:"mobilita", label:"Mobilità compartimentale", why:"Area Funzionari (Fisica, Scienze Mediche, Lettere/DH) e Area Collaboratori: tutte riservate a personale PA.", fonte:"https://personale.unica.it/concorsieselezioni/public/avvisi-mobilita/2025-avvisi-mobilita/2026-avvisi-di-mobilita", data:"2026-12-13"},
+  {ente:"Comune di Oristano", titolo:"Mobilità: 2 Funzionari Amm.vi + 1 Falegname (scad. 19-28/12/2026)", rule:"mobilita", label:"Mobilità art.30 D.Lgs 165/2001", why:"Riservate a dipendenti PA a tempo indeterminato e pieno.", fonte:"https://comune.oristano.it/it/amministrazione/documenti-dati/documento-pubblico/Mobilita-al-Comune-di-Oristano.-Due-posti-per-funzionari-amministrativi/", data:"2026-12-13"},
+  {ente:"Comune di Desulo", titolo:"Responsabile Area Tecnica (scad. ~03/12/2026)", rule:"td", label:"Incarico art.110 TUEL a termine", why:"Incarico a tempo pieno e determinato ex art.110 comma 1 TUEL: non è assunzione di ruolo.", fonte:"https://trasparenza.comune.desulo.nu.it/index.php/ente/concorsi/50", data:"2026-12-13"},
+  {ente:"Comune di Ittiri", titolo:"1 Funzionario Comunicazione — staff sindaco (scad. ~26/11/2026)", rule:"td", label:"Tempo Determinato art.90 TUEL", why:"Assunzione a termine ex art.90 D.Lgs 267/2000 per ufficio di staff: legata al mandato politico.", fonte:"https://www.comune.ittiri.ss.it/it/news/selezione-pubblica-per-funzionario-specialista-della-comunicazione-e-dei-rapporti-con-i-media-ufficio-staff-del-sindaco-e-della-giunta-comunale", data:"2026-12-13"},
+  {ente:"Agris Sardegna", titolo:"1 Funzionario tecnico ricercatore — genetista zootecnico", rule:"td", label:"Tempo Determinato (24 mesi)", why:"Contratto a tempo determinato di 24 mesi.", fonte:"https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=653dc1e8bdda4aaaacc126356e41b907", data:"2026-12-13"},
+  {ente:"Comune di Bari Sardo", titolo:"1 Istruttore Tecnico Geometra (scad. 01/12/2026)", rule:"td", label:"Tempo Determinato part-time", why:"Assunzione a tempo parziale (30h) e determinato.", fonte:"https://www.comune.barisardo.og.it/novita/avviso-di-selezione-pubblica-per-titoli-e-colloquio-per-lassunzione-a-tempo-parziale-30-ore-settimanali-e-determinato-di-n-1-uno-istruttore-tecnico-geometra-area-degli-istruttori-e/", data:"2026-12-13"}
+];
+
+/* ---------------- BANCA DATI QUIZ (per materia) ---------------- */
+const QUIZ_BANK = {
+  amm:[
+    {q:"Ai sensi della L.241/1990, il termine generale del procedimento amministrativo, in assenza di diversa previsione, è di:", o:["15 giorni","30 giorni","60 giorni","90 giorni"], c:1, e:"Art.2 c.3 L.241/1990: il termine generale è di 30 giorni, salvo diversi termini stabiliti con DPCM elevabili fino a 90 (o 180 in casi eccezionali)."},
+    {q:"L'accesso civico generalizzato (FOIA) è disciplinato da:", o:["L.241/1990 art.22","D.Lgs 33/2013 art.5 c.2","D.Lgs 190/2012","TUEL art.10"], c:1, e:"L'accesso civico generalizzato è l'art.5 c.2 del D.Lgs 33/2013 (come mod. dal D.Lgs 97/2016): chiunque può accedere a dati/documenti ulteriori rispetto a quelli soggetti a pubblicazione obbligatoria, con limiti a tutela di interessi pubblici e privati."},
+    {q:"Il responsabile del procedimento amministrativo:", o:["È sempre il dirigente dell'unità organizzativa","È nominato solo per i procedimenti a istanza di parte","Adotta ogni misura per l'adeguato e sollecito svolgimento dell'istruttoria","Può essere scelto discrezionalmente dal cittadino"], c:2, e:"Artt.4-6 L.241/1990: il responsabile è individuato dall'Amministrazione per ogni procedimento e cura l'istruttoria, può chiedere il rilascio di dichiarazioni e la rettifica di domande, e propone l'adozione del provvedimento finale."},
+    {q:"Nel TUEL (D.Lgs 267/2000), il Consiglio comunale è:", o:["Organo esecutivo con competenze residuali","Organo di indirizzo e di controllo politico-amministrativo","Organo di gestione tecnica","Organo di revisione contabile"], c:1, e:"Art.42 TUEL: il Consiglio è l'organo di indirizzo e di controllo politico-amministrativo; ha competenza sui atti fondamentali (bilanci, programmi, convenzioni) tassativamente elencati."},
+    {q:"Il RPCT (Responsabile Prevenzione Corruzione e Trasparenza) è previsto da:", o:["L.190/2012","L.241/1990","D.Lgs 82/2005","D.Lgs 165/2001"], c:0, e:"L.190/2012 (art.1 c.7-8): ogni PA individua un RPCT, di norma un dirigente, che predispone il Piano Triennale di Prevenzione della Corruzione e della Trasparenza (PTPCT) e vigila sull'osservanza."},
+    {q:"Il silenzio-assenso si applica:", o:["A tutti i procedimenti amministrativi","Nei casi previsti dalla legge, decorso il termine senza provvedimento","Solo ai procedimenti tributari","Mai nella PA"], c:1, e:"Art.20 L.241/1990: nei procedimenti a istanza di parte individuati dalla norma, l'inerzia della PA oltre il termine equivale ad accoglimento. Esclusioni: patrimonio culturale, difesa, salute, ecc."}
+  ],
+  cont:[
+    {q:"Nel bilancio degli enti locali, il PEG è:", o:["Piano Esecutivo di Gestione","Piano Economico Generale","Programma Entrate e Garanzie","Piano Equità di Gestione"], c:0, e:"Il PEG (Piano Esecutivo di Gestione) è previsto dall'art.169 TUEL: è deliberato dalla Giunta dopo l'approvazione del bilancio di previsione e assegna ai dirigenti obiettivi e risorse (stanziamenti di competenza e cassa)."},
+    {q:"Un'impegno di spesa si definisce:", o:["Quando il fornitore emette fattura","Con la determinazione che vincola le risorse sui capitoli pertinenti","Al momento del pagamento","Con l'approvazione del rendiconto"], c:1, e:"L'impegno (art.183 TUEL) è la fase con cui si vincolano gli stanziamenti di competenza a favore di un creditore determinato/determinabile; precede liquidazione e pagamento."},
+    {q:"I residui attivi sono:", o:["Somme accertate ma non riscosse","Somme impegnate ma non pagate","Debiti fuori bilancio","Fondi pluriennali vincolati"], c:0, e:"Residui attivi = entrate accertate e non riscosse al termine dell'esercizio. Residui passivi = spese impegnate e non pagate. La conservazione dei residui è disciplinata dall'art.183 TUEL."},
+    {q:"L'aliquota IVA ordinaria in Italia è:", o:["10%","20%","22%","24%"], c:2, e:"Aliquota ordinaria 22% (dal 2013). Aliquote ridotte: 10%, 5%, 4% (minima, es. beni di prima necessità). Lo split payment si applica alle fatture verso la PA."}
+  ],
+  vig:[
+    {q:"La legge quadro sull'ordinamento della Polizia Locale è:", o:["L.65/1986","L.689/1981","L.241/1990","D.Lgs 285/1992"], c:0, e:"L.65/1986 è la legge quadro sull'ordinamento della Polizia Municipale (oggi Locale): definisce compiti (polizia stradale, amministrativa, giudiziaria nei limiti), qualifiche (agente, ufficiale di PG) e ambito territoriale."},
+    {q:"Il procedimento sanzionatorio amministrativo è disciplinato principalmente da:", o:["L.689/1981","L.241/1990","D.Lgs 165/2001","TULPS"], c:0, e:"L.689/1981: contestazione immediata o notifica entro 90 giorni (360 per residenti all'estero), scritti difensivi in 30 giorni, ordinanza-ingiunzione o archiviazione. Pagamento in misura ridotta entro 60 giorni."},
+    {q:"Il Codice della Strada è:", o:["D.Lgs 285/1992","D.Lgs 36/2023","L.65/1986","D.P.R. 495/1992"], c:0, e:"Il CdS è il D.Lgs 285/1992; il D.P.R. 495/1992 è il relativo Regolamento di esecuzione e attuazione. Attenzione a non confonderli: sono due testi distinti."},
+    {q:"Il TULPS (Testo Unico Leggi Pubblica Sicurezza) è:", o:["R.D. 773/1931","L.689/1981","D.Lgs 165/2001","L.241/1990"], c:0, e:"Il TULPS è il R.D. 18 giugno 1931 n.773, con regolamento di esecuzione R.D. 635/1940. Disciplina licenze, autorizzazioni, materie di pubblica sicurezza; l'art.138 riguarda le guardie particolari giurate."}
+  ],
+  gpg:[
+    {q:"La nomina a Guardia Particolare Giurata è disposta da:", o:["Il Sindaco","Il Prefetto (art.138 TULPS)","Il Questore su domanda dell'interessato","Il comandante della Polizia Locale"], c:1, e:"Art.138 TULPS: il Prefetto, su domanda dell'interessato, nomina le guardie particolari giurate per la vigilanza di beni appartenenti a privati o enti; la nomina è condizione per l'esercizio del servizio."},
+    {q:"Le GPG armate devono essere titolari di:", o:["Solo porto d'uso caccia","Licenza di porto d'armi per difesa personale o decreto di servizio secondo il bando","Patente B","Nulla in particolare"], c:1, e:"Per il servizio armato serve la licenza di porto d'armi (o il titolo previsto dal bando/decreto prefettizio). Il bando Cagliari GPG richiede i requisiti per la nomina ex art.138 TULPS e per il porto d'armi di servizio: verificalo prima della domanda."},
+    {q:"La videosorveglianza comunale deve rispettare:", o:["Solo il TULPS","GDPR (Reg. UE 2016/679) e provvedimenti del Garante privacy","Solo il Codice della Strada","Nessuna norma specifica"], c:1, e:"Il trattamento di immagini è dato personale: servono base giuridica (art.6 GDPR, per i comuni di norma task di interesse pubblico), informativa, minimizzazione, tempi di conservazione limitati (di regola 24-48h, salvo esigenze) e valutazione del Garante."}
+  ],
+  info:[
+    {q:"Il CAD (Codice dell'Amministrazione Digitale) è:", o:["D.Lgs 82/2005","D.Lgs 33/2013","L.241/1990","D.Lgs 36/2023"], c:0, e:"Il CAD è il D.Lgs 82/2005: disciplina documento informatico, firme elettroniche, PEC, domicilio digitale, SPID/CIE, interoperabilità e open data nella PA."},
+    {q:"SPID è:", o:["Un protocollo di rete","Il Sistema Pubblico di Identità Digitale","Un software di contabilità","Un tipo di firma elettronica qualificata"], c:1, e:"SPID (Sistema Pubblico di Identità Digitale) permette l'accesso ai servizi online della PA con credenziali uniche e livelli di sicurezza (1,2,3). Insieme a CIE e CNS è la chiave per presentare domande su inPA."},
+    {q:"In SQL, per estrarre righe da una tabella si usa:", o:["GET","SELECT","FETCH","EXTRACT"], c:1, e:"SELECT è il comando DQL (Data Query Language) per interrogare le tabelle; si combina con WHERE, JOIN, GROUP BY. INSERT/UPDATE/DELETE sono invece DML."},
+    {q:"Nel modello OSI, TCP opera al livello:", o:["3 — Rete","4 — Trasporto","5 — Sessione","7 — Applicazione"], c:1, e:"TCP (Transmission Control Protocol) è al livello 4 (Trasporto): affidabile, orientato alla connessione, con controllo di flusso e ritrasmissione. IP opera al livello 3 (Rete)."},
+    {q:"Il GDPR (Reg. UE 2016/679) impone al titolare del trattamento:", o:["Solo la nomina del DPO in ogni ente","Misure di sicurezza adeguate, registro dei trattamenti e valutazione del rischio","La conservazione illimitata dei dati","L'uso esclusivo di cloud pubblico"], c:1, e:"Il GDPR richiede accountability: misure tecniche/organizzative adeguate (art.32), registro dei trattamenti (art.30), DPIA per rischi elevati (art.35), notifica data breach entro 72h (art.33). Il DPO è obbligatorio solo per PA e altri casi specifici (per la PA lo è)."}
+  ]
+};
+const SUBJ_LABEL = {amm:"Diritto amministrativo (L.241/90, L.190/2012, D.Lgs 33/2013)", cont:"Contabilità e ordinamento finanziario enti locali (TUEL)", vig:"Polizia locale, sanzioni (L.689/81) e Codice della Strada", gpg:"TULPS, pubblica sicurezza e GPG (art.138)", info:"Informatica giuridica e tecnica (CAD, SPID, GDPR, reti, database)"};
+
+function quizFor(it){
+  const subs = it.subjects && it.subjects.length ? it.subjects : ["amm","info"];
+  const pool = [];
+  subs.forEach(s => (QUIZ_BANK[s]||[]).forEach(q => pool.push({...q, subj:s})));
+  if(!pool.length) (QUIZ_BANK.amm).forEach(q=>pool.push({...q,subj:"amm"}));
+  // selezione deterministica di 3 domande bilanciate sulle materie
+  const seed = [...String(it.id)].reduce((a,c)=>a+c.charCodeAt(0),0);
+  const picked = [];
+  const bySubj = {};
+  pool.forEach(q => { (bySubj[q.subj]=bySubj[q.subj]||[]).push(q); });
+  const keys = Object.keys(bySubj);
+  let i = seed;
+  while(picked.length < Math.min(3,pool.length)){
+    const k = keys[i % keys.length];
+    const arr = bySubj[k];
+    const cand = arr[(i*7+seed) % arr.length];
+    if(!picked.includes(cand)) picked.push(cand);
+    i++;
+    if(i>seed+40) break;
+  }
+  return picked;
+}
+
+/* ---------------- CHECKLIST & STUDIO GENERATI ---------------- */
+function checklistFor(it){
+  const base = [
+    "Scarica e leggi il bando integrale dalla fonte ufficiale (PDF)",
+    "Verifica i requisiti: titolo di studio, riserve, patenti, qualifiche",
+    "Controlla SPID/CIE attivo e PEC intestata a te",
+    it.storico ? "Analizza il programma d'esame come benchmark di studio" : "Presenta la domanda su inPA ENTRO la scadenza e conserva la ricevuta",
+    "Segna la scadenza in calendario con il pulsante .ics (promemoria -3 giorni)"
+  ];
+  const study = (it.subjects||["amm"]).map(s => "Studia: " + SUBJ_LABEL[s]);
+  return [...base, ...study, ...(it.extraCheck||[])];
+}
+function studioFor(it){
+  if(it.studio) return it.studio;
+  const subs = (it.subjects||["amm"]).map(s=>SUBJ_LABEL[s]).join("; ");
+  const d = distanceFor(it.comune, it.prov);
+  const logistica = d.fascia<=2 ? "Logistica ottima: sei in fascia pendolabile da San Sperate, puoi preparare le prove e lavorare senza trasferimenti."
+    : d.fascia===3 ? "Logistica gestibile: Sud Sardegna, pendolarismo possibile ma valuta i tempi di percorrenza quotidiani."
+    : "Logistica impegnativa: resto della regione, valuta trasferimento o usa questo bando come allenamento strategico.";
+  return `Profilo rilevato: ${it.titolo}. Contratto verificato dallo Scudo: ${it.contratto}. Con il tuo diploma da perito informatico/elettronico il piano di studio è: ${subs}. ${logistica} Metodo in 3 settimane: (1) teoria mirata sulle materie del bando, (2) quiz quotidiani con il simulatore di questa app, (3) ripasso degli errori e simulazione d'esame a tempo. ${it.storico?"Bando storico: usalo come benchmark, le materie sono quelle dei prossimi concorsi.":"Appena apri la domanda su inPA, conserva ricevuta e protocollo."}`;
+}
+function detectSubjects(text){
+  const t = String(text||"").toLowerCase();
+  const s = [];
+  if(/informatic|tecnolog|digital|sistemi informativi|database|reti/.test(t)) s.push("info");
+  if(/amministrativ|istruttore|procedimento|enti locali|segret|protocollo|demograf/.test(t)) s.push("amm");
+  if(/contabil|ragionier|bilancio|tribut|finanziar|econom/.test(t)) s.push("cont");
+  if(/vigilanza|polizia locale|polizia municipale|agente/.test(t)) s.push("vig");
+  if(/guardia|giurata|pubblica sicurezza|tulps/.test(t)) s.push("gpg");
+  if(!s.length) s.push("amm","info");
+  return [...new Set(s)];
+}
+function affinityFor(it){
+  if(typeof it.affinita === "number") return it.affinita;
+  const t = (it.titolo+" "+(it.titoloStudio||"")).toLowerCase();
+  let a = 50;
+  if(/informatic/.test(t)) a = 92;
+  else if(/amministrativ/.test(t) && /contabil/.test(t)) a = 85;
+  else if(/amministrativ/.test(t)) a = 74;
+  else if(/contabil|ragionier/.test(t)) a = 60;
+  else if(/vigilanza|polizia locale/.test(t)) a = 62;
+  else if(/guardia|giurata/.test(t)) a = 45;
+  else if(/tecnic/.test(t)) a = 55;
+  if(/laurea|dirigente|funzionario/.test(t) && !/informatic/.test(t)) a = Math.min(a, /laurea/.test((it.titoloStudio||"").toLowerCase()) ? 20 : 40);
+  return a;
+}
+
+/* ---------------- BONUS ISEE < 20.000 (verificati 2026) ---------------- */
+const BONUSES = [
+  {n:"Bonus Sociale Bollette (luce, gas, acqua)", liv:"naz", imp:"Sconto automatico in bolletta", sog:9530, sogAlt:"≤ 20.000 € con ≥4 figli a carico", auto:true, stato:"Attivo · automatico",
+   d:"Sconto sulle bollette di elettricità, gas e acqua per i nuclei in disagio economico. Dal 2021 è AUTOMATICO: niente domanda. La soglia ordinaria 2026 è 9.530 € (sale a 20.000 € per nuclei con almeno 4 figli). Cumulabile con il bonus idrico integrativo sardo.",
+   how:["Ottieni l'ISEE aggiornato (CAF gratuito o DSU precompilata sul sito INPS con SPID/CIE).","Verifica che la fornitura sia intestata a un componente del nucleo (uso domestico residente).","Lo sconto scatta automaticamente in bolletta entro ~2 mesi dal rilascio ISEE: ARERA incrocia i dati INPS.","Controlla la voce 'bonus sociale' nella bolletta successiva; se non compare, contatta il venditore o lo Sportello del Consumatore ARERA."],
+   link:"https://www.arera.it/consumatori/bonus-sociale", fonte:"ARERA / INPS"},
+  {n:"Bonus TARI (tassa rifiuti)", liv:"naz", imp:"Fino all'80% di riduzione", sog:9530, sogAlt:"≤ 20.000 € con ≥4 figli", auto:false, stato:"Attivo · domanda al Comune",
+   d:"Riduzione della TARI per le famiglie con ISEE basso: la soglia 2026 è 9.530 € (20.000 € con ≥4 figli). L'agevolazione può arrivare fino all'80% della tariffa. È applicata dal Comune con proprio regolamento: a San Sperate verifica l'ufficio tributi.",
+   how:["Procura ISEE in corso di validità.","Vai all'Ufficio Tributi del Comune di San Sperate (o consulta il sito comunale) e chiedi il modulo di riduzione TARI per disagio economico.","Presenta domanda con ISEE, documento e dati dell'utenza TARI.","La riduzione viene applicata sulle rate successive; conserva il protocollo."],
+   link:"https://www.comune.sansperate.su.it", fonte:"La Nuova Sardegna / regolamenti comunali"},
+  {n:"Assegno di Inclusione (ADI)", liv:"naz", imp:"Fino a ~6.000 €/anno + affitto", sog:10140, sogAlt:null, auto:false, stato:"Attivo · domanda INPS",
+   d:"Sostegno economico per nuclei con almeno un componente minorenne, disabile o over 60 (o in condizione di svantaggio certificato). Soglia ISEE 2026: 10.140 €. Include integrazione affitto fino a 3.360 €/anno. Il componente 'attivabile' deve aderire a un percorso di inclusione sociale/lavorativa.",
+   how:["Verifica i requisiti del nucleo (minori/disabili/over60) e ISEE ≤ 10.140 €.","Presenta domanda INPS online (SPID/CIE) o tramite patronato/CAF.","Dopo l'esito, iscriviti alla piattaforma SIISL e sottoscrivi il Patto di Attivazione Digitale.","Partecipa al percorso di inclusione del tuo Comune/PLUS: l'erogazione è condizionata all'adesione."],
+   link:"https://www.inps.it/it/it/dettaglio-scheda.schede-servizio-strumento.schede-servizi.assegno-di-inclusione.html", fonte:"INPS / MLPS"},
+  {n:"Supporto Formazione e Lavoro (SFL)", liv:"naz", imp:"350 €/mese per max 12 mesi", sog:10140, sogAlt:null, auto:false, stato:"Attivo · domanda INPS",
+   d:"Per i componenti 'attivabili al lavoro' (18-59 anni) di nuclei con ISEE ≤ 10.140 € che NON hanno i requisiti ADI. Indennità di 350 €/mese durante la partecipazione a progetti di formazione, qualificazione e politica attiva del lavoro. È la misura più pertinente per te mentre prepari i concorsi: formazione + sostegno al reddito.",
+   how:["ISEE ≤ 10.140 € e requisiti di cittadinanza/residenza.","Domanda SFL sul portale INPS (o patronato).","Iscrizione SIISL e sottoscrizione del Patto di Servizio Personalizzato presso il Centro per l'Impiego (ASPAL in Sardegna).","Partecipa alle attività formative/attive: l'indennità matura solo con partecipazione effettiva."],
+   link:"https://www.inps.it/it/it/dettaglio-scheda.schede-servizio-strumento.schede-servizi.supporto-per-la-formazione-e-il-lavoro.html", fonte:"INPS / MLPS"},
+  {n:"Carta Dedicata a Te", liv:"naz", imp:"500 € una tantum (2026)", sog:15000, sogAlt:null, auto:true, stato:"Automatica · attivazione entro 16/12/2026",
+   d:"Contributo di 500 € per spesa alimentare, carburante o abbonamenti trasporti. NON si presenta domanda: INPS individua i nuclei beneficiari (ISEE ≤ 15.000 €, priorità a nuclei ≥3 componenti con figli, esclusi percettori ADI/NASpI/CIG). La carta si ritira alle Poste; per il 2026 il primo termine di attivazione indicato è il 16 dicembre 2026: verifica la comunicazione INPS/Comune.",
+   how:["Controlla se il tuo Comune ha ricevuto l'elenco beneficiari (o lettera INPS).","Nessuna domanda: se sei in elenco, ricevi comunicazione dal Comune/INPS.","Ritira la carta presso un ufficio postale abilitato con documento e codice fiscale.","Attivala e spendi l'importo entro i termini (primo utilizzo entro il 16/12/2026 salvo proroghe)."],
+   link:"https://www.mIMIT.gov.it", fonte:"MASAF / INPS / Poste"},
+  {n:"Carta Acquisti", liv:"naz", imp:"80 €/bimestre", sog:8230.81, sogAlt:null, auto:false, stato:"Attivo · domanda Poste/INPS",
+   d:"Carta di pagamento elettronica per over 65 e genitori di bambini sotto i 3 anni con ISEE ≤ 8.230,81 €. Si usa per alimentari, farmaci e bollette (luce/gas). Ricarica bimestrale di 80 €.",
+   how:["Verifica requisiti: over 65 OPPURE genitore di bimbo <3 anni, ISEE ≤ 8.230,81 €.","Compila il modulo disponibile alle Poste, sul sito INPS o del MEF.","Presenta domanda a un ufficio postale con documento, codice fiscale e ISEE.","Ritira la carta e attivala: la ricarica arriva ogni bimestre."],
+   link:"https://www.poste.it/carta-acquisti.html", fonte:"MEF / INPS / Poste"},
+  {n:"Assegno Unico Universale", liv:"naz", imp:"Fino a ~204 €/mese per figlio (ISEE basso)", sog:40000, sogAlt:"Importo massimo con ISEE ≤ ~17.000 €; spetta comunque anche senza ISEE (minimo)", auto:false, stato:"Attivo · domanda INPS",
+   d:"Per ogni figlio minorenne a carico (dal 7° mese di gravidanza) e fino a 21 anni se studente/lavoratore con reddito basso; senza limiti di età per figli disabili. Con ISEE sotto 20.000 € ottieni l'importo massimo (~204 €/mese nel 2026) più maggiorazioni (figli piccoli, nuclei numerosi, entrambi genitori lavoratori, disabilità).",
+   how:["ISEE aggiornato per l'importo massimo (senza ISEE spetta solo il minimo ~58 €).","Domanda 'Assegno Unico e Universale' sul portale INPS con SPID/CIE, o patronato.","Indica IBAN del conto intestato al richiedente.","Rinnova/aggiorna ogni anno con la nuova DSU: l'importo si ricalcola sull'ISEE."],
+   link:"https://www.inps.it/it/it/dettaglio-scheda.schede-servizio-strumento.schede-servizi.assegno-unico-e-universale-per-i-figli-a-carico.html", fonte:"INPS"},
+  {n:"Bonus Nuovi Nati", liv:"naz", imp:"1.000 € una tantum", sog:40000, sogAlt:null, auto:false, stato:"Attivo · entro 120 giorni dalla nascita",
+   d:"Contributo di 1.000 € per ogni figlio nato, adottato o in affido preadottivo nel 2026, con ISEE per prestazioni familiari ≤ 40.000 €. ATTENZIONE: domanda entro 120 giorni dalla nascita/ingresso in famiglia, a pena di decadenza. È uno dei bonus più 'persi' per dimenticanza.",
+   how:["Alla nascita/adozione, aggiorna l'ISEE (il minore entra nel nucleo).","Entro 120 giorni presenta domanda 'Bonus nuovi nati' sul portale INPS (SPID/CIE) o patronato.","Indica IBAN per l'accredito in unica soluzione.","Conserva ricevuta e protocollo."],
+   link:"https://www.inps.it", fonte:"INPS / L. Bilancio 2025-2026"},
+  {n:"Bonus Asilo Nido", liv:"naz", imp:"Fino a 3.600 €/anno", sog:40000, sogAlt:"Massimo 3.000 € con ISEE ≤ 25.000 €; 3.600 € per nati dal 2024", auto:false, stato:"Attivo · domanda INPS + ricevute",
+   d:"Rimborso delle rette di asili nido pubblici/privati (anche micronidi e sezioni primavera) o di assistenza domiciliare per bambini sotto i 3 anni. Con ISEE ≤ 25.000 € l'importo massimo è 3.000 €/anno (3.600 € per nati dal 2024 con ISEE ≤ 40.000 €). Dal 2026 la domanda non va rifatta ogni anno: si aggiorna con le ricevute.",
+   how:["Iscrivi il bimbo al nido e conserva le ricevute di pagamento mensili.","Presenta domanda 'Bonus asilo nido' sul portale INPS indicando le mensilità.","Carica ogni mese le ricevute/fatture quietanzate per il rimborso.","Aggiorna l'ISEE ogni anno per mantenere l'importo massimo."],
+   link:"https://www.inps.it/it/it/dettaglio-scheda.schede-servizio-strumento.schede-servizi.bonus-asilo-nido.html", fonte:"INPS"},
+  {n:"No Tax Area — scuola e università", liv:"naz", imp:"Esonero totale tasse", sog:20000, sogAlt:null, auto:false, stato:"Attivo · automatico con ISEE",
+   d:"Con ISEE ≤ 20.000 €: esonero dal pagamento delle tasse scolastiche negli ultimi due anni delle superiori e dalle tasse universitarie (contributo onnicomprensivo). In Sardegna si applica tramite Ateneo/ERSU. Se ti iscrivi a un corso universitario (anche per puntare ai concorsi da funzionario), con il tuo ISEE non paghi le tasse.",
+   how:["Ottieni l'ISEE Università (prestazioni per il diritto allo studio) entro le scadenze del bando.","Per le superiori: l'esonero è automatico con ISEE presentato alla scuola.","Per l'università: presenta ISEE al tuo Ateneo (Cagliari/Sassari) entro i termini di immatricolazione.","Verifica l'esonero nel piano di studi/pagamenti; per le borse aggiuntive vedi ERSU sotto."],
+   link:"https://www.ersu.sardegna.it", fonte:"MIUR / Atenei / ERSU"},
+  {n:"Bonus Psicologo", liv:"naz", imp:"Fino a 1.500 € (50 €/seduta)", sog:15000, sogAlt:"Fasce ridotte: 15.000-30.000 € (30 €/seduta), 30.000-50.000 € (10 €/seduta)", auto:false, stato:"Finestra annuale INPS · verifica bando",
+   d:"Contributo per sedute di psicoterapia con professionisti privati aderenti. Con ISEE ≤ 15.000 € hai 50 € a seduta fino a 1.500 € annui. La domanda si presenta nella finestra annuale INPS (di norma primavera/estate): tieni d'occhio il portale.",
+   how:["ISEE ≤ 15.000 € per la fascia massima.","Quando INPS apre la finestra, presenta domanda 'Bonus psicologo' con SPID/CIE.","Ricevi il codice univoco e scegli uno psicologo aderente dall'elenco INPS.","Usa il codice per le sedute: il professionista applica lo sconto e rendiconta a INPS."],
+   link:"https://www.inps.it/it/it/dettaglio-scheda.schede-servizio-strumento.schede-servizi.bonus-psicologo.html", fonte:"INPS / Ministero Salute"},
+  {n:"Assegno di Maternità dei Comuni", liv:"naz", imp:"~2.000 € una tantum (5 mensilità)", sog:20668.26, sogAlt:null, auto:false, stato:"Attivo · domanda al Comune",
+   d:"Per le madri NON coperte da maternità obbligatoria INPS (es. casalinghe, lavoratrici autonome senza copertura) con ISEE ≤ 20.668,26 € (2026). Erogato dal Comune di residenza in 5 mensilità. Domanda entro 6 mesi dalla nascita.",
+   how:["Verifica di non avere copertura maternità obbligatoria e ISEE ≤ 20.668,26 €.","Presenta domanda all'Ufficio Servizi Sociali del Comune di residenza entro 6 mesi dal parto.","Allega ISEE, documento, IBAN e dati del neonato.","Il Comune liquida l'assegno in unica soluzione (5 mensilità rivalutate)."],
+   link:"https://www.inps.it", fonte:"INPS / Comuni (D.Lgs 151/2001)"},
+  {n:"Esenzione Ticket Sanitario per reddito", liv:"naz", imp:"Esenzione visite/esami/diagnostica", sog:36151.98, sogAlt:"Soglia reddito familiare lordo (non ISEE): E01/E02/E03/E04 secondo categoria", auto:false, stato:"Attivo · autocertificazione",
+   d:"Esenzioni per reddito (codici E01-E04): es. disoccupati con reddito familiare ≤ 36.151,98 €, over 65/under 6 con reddito familiare ≤ 36.151,98 €, pensionati al minimo, ecc. In Sardegna si attiva tramite ASL/ASPAL, medico di base o Fascicolo Sanitario Elettronico. Con ISEE < 20.000 € rientri quasi certamente nelle fasce di reddito previste.",
+   how:["Verifica la categoria (disoccupato, pensionato minimo, over65/under6, ecc.) e il reddito familiare lordo.","Autocertifica l'esenzione al medico di base o allo sportello ASL/ASPAL (anche online via FSE).","L'esenzione compare nel Fascicolo Sanitario e sulle impegnative.","Rinnova l'autocertificazione annualmente se richiesta dalla tua ASL."],
+   link:"https://www.asl8sardegna.it", fonte:"Ministero Salute / ASL Sardegna"},
+  {n:"Bonus Idrico Integrativo EGAS/Abbanoa", liv:"loc", imp:"25 €/componente (ISEE<9.000) o 20 € (9.000-20.000)", sog:20000, sogAlt:null, auto:false, stato:"Edizione 2026 chiusa (01/06) · prossima ~feb 2027",
+   d:"Misura SARDA cumulabile con il bonus sociale idrico ARERA: rimborso per le utenze domestiche residenti servite da Abbanoa (San Sperate è servita). ISEE ≤ 20.000 €: 25 € per componente sotto 9.000 €, 20 € tra 9.000 e 20.000 €. Stanziamento 2026: 2 milioni. La campagna 2026 è chiusa (scad. 1 giugno); la 2027 aprirà indicativamente a febbraio: preparati con ISEE aggiornato.",
+   how:["Ogni anno (gen-feb) verifica l'apertura su bonusacqua.it o sul sito del tuo Comune.","ISEE ordinario ≤ 20.000 € e utenza Abbanoa 'uso domestico residente' (diretta o indiretta).","Presenta domanda su www.bonusacqua.it; per alcuni Comuni (Cagliari, Assemini, Elmas, Monserrato, Selargius, Sestu, Capoterra, Alghero, Arbus, Porto Torres) usa la piattaforma comunale.","Il contributo viene erogato secondo il regolamento EGAS; cumulalo con il bonus ARERA automatico."],
+   link:"https://www.bonusacqua.it", fonte:"EGAS / Abbanoa"},
+  {n:"ERSU Sardegna — Borsa di studio universitaria", liv:"loc", imp:"Borsa + alloggio + ristorazione (migliaia di €)", sog:28339.88, sogAlt:"Con ISEE < 20.000 € sei nella fascia massima", auto:false, stato:"Bando 2026/27 chiuso · prossimo ~lug 2027",
+   d:"Se ti iscrivi all'Università (Cagliari, Sassari, ecc.), con ISEE ≤ 28.339,88 € hai diritto alla borsa ERSU; sotto 20.000 € ottieni l'importo massimo, più posto alloggio e ristorazione gratuita o a tariffa ridotta. Strategia doppia: studi per i concorsi da funzionario E con la no-tax area + borsa ERSU sei pagato per studiare.",
+   how:["Immatricolati a un corso universitario (con ISEE ≤ 20.000 € non paghi tasse).","Ottieni ISEE Università/Diritto allo Studio entro la scadenza del bando ERSU (di norma fine estate).","Presenta domanda di borsa sul portale ERSU Sardegna entro i termini (lug-set).","Se fuori sede, richiedi anche il posto alloggio; mantieni i requisiti di merito (CFU) per le annualità successive."],
+   link:"https://www.ersu.sardegna.it", fonte:"ERSU Sardegna"},
+  {n:"Contributi Affitto e Fondo Morosità Incolpevole", liv:"loc", imp:"Contributo affitto / sanatoria morosità", sog:26000, sogAlt:"Soglia variabile per bando (morosità: ISEE ≤ 26.000 €)", auto:false, stato:"Bandi periodici Regione/Comuni · verifica apertura",
+   d:"La Sardegna finanzia periodicamente contributi affitto e il Fondo per la Morosità Incolpevole (per chi non riesce a pagare l'affitto per perdita lavoro, gravi patologie, ecc.). I bandi sono pubblicati da Regione/Comuni/PLUS con soglie ISEE proprie (tipicamente ≤ 26.000 € per la morosità). Con ISEE < 20.000 € sei nella platea tipica.",
+   how:["Monitora il sito del Comune di San Sperate e del PLUS di zona per i bandi affitto/morosità.","All'apertura, procurati ISEE, contratto d'affitto registrato e (per morosità) documentazione della difficoltà (licenziamento, malattia, ecc.).","Presenta domanda al Comune/PLUS secondo il bando, entro i termini.","Il contributo può essere erogato a te o direttamente al proprietario."],
+   link:"https://www.regione.sardegna.it", fonte:"Regione Sardegna / Comuni / PLUS"},
+  {n:"Contributi PLUS e Servizi Sociali comunali", liv:"loc", imp:"Variabile: utenze, alimentari, libri, trasporti", sog:20000, sogAlt:"Soglia definita dal singolo avviso comunale", auto:false, stato:"Sportello attivo tutto l'anno",
+   d:"Il PLUS (Piano Locale Unitario dei Servizi) di zona e il Comune di San Sperate erogano contributi una tantum per utenze, spesa alimentare, libri di testo, trasporti scolastici e altre necessità delle famiglie con ISEE basso. Non sono 'bonus nazionali' ma misure locali concrete: chiedi sempre all'assistente sociale cosa è aperto.",
+   how:["Prenota un appuntamento con l'assistente sociale del Comune di San Sperate (o PLUS di zona).","Porta ISEE aggiornato, documento e preventivi/fatture delle spese da sostenere.","Presenta la domanda sui moduli comunali per la misura aperta (utenze, libri, alimentari, ecc.).","Conserva protocollo ed esito; molte misure sono cumulabili con i bonus nazionali."],
+   link:"https://www.comune.sansperate.su.it", fonte:"Comune di San Sperate / PLUS"}
+];
+
+/* ---------------- STATO & PERSISTENZA ---------------- */
+const LS = {
+  get(k, def){ try{ const v = localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const K = {prog:"scr.progress.v1", manual:"scr.manual.v1", shield:"scr.shieldExtra.v1", quiz:"scr.quiz.v1", meta:"scr.meta.v1"};
+
+const S = {
+  items: [], shield: [], manual: LS.get(K.manual, []), shieldExtra: LS.get(K.shield, []),
+  progress: LS.get(K.prog, {}), quiz: LS.get(K.quiz, {answered:0, correct:0, byItem:{}}),
+  meta: LS.get(K.meta, {lastSync:0, syncOk:false, isee:null, notif:false, notified:{}}),
+  selected: null, filter: "attivi", q: "", view: "lista", bonusFilter: "tutti",
+  quizState: {itemId:null, idx:0, answered:false, lastCorrect:null, session:{a:0,c:0}},
+  liveDiscards: [], syncing: false
+};
+
+function allItems(){
+  const out = [];
+  const byInpa = new Map(), byED = new Map();
+  const add = it => {
+    const ed = norm(it.ente)+"|"+String(it.scadenza).slice(0,10)+"|"+profileSig(it.titolo);
+    const ex = (it.inpaId && byInpa.get(it.inpaId)) || byED.get(ed);
+    if(ex){
+      const {ente, titolo, ...rest} = it;
+      Object.assign(ex, rest, {
+        studio: ex.studio||it.studio, extraCheck: ex.extraCheck||it.extraCheck,
+        affNota: ex.affNota||it.affNota, riserve: ex.riserve||it.riserve,
+        prove: ex.prove||it.prove, statoNota: ex.statoNota||it.statoNota
+      });
+      if(it.inpaId) ex.inpaId = it.inpaId;
+    } else {
+      const c = {...it}; out.push(c);
+      if(c.inpaId) byInpa.set(c.inpaId, c);
+      byED.set(ed, c);
+    }
+  };
+  [...BASELINE, ...S.items, ...S.manual].forEach(add);
+  return out;
+}
+function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,""); }
+function profileSig(t){ const m = String(t||"").toLowerCase().match(/amministrativ|contabil|vigilanza|polizia|guardi|giurat|ragionier|informatic|tecnic|dirigente|assistente|collaboratore|funzionario|operatore|docente|tecnologo|bibliotec/); return m?m[0]:""; }
+function daysLeft(it){
+  const d = new Date(it.scadenza); const now = new Date();
+  return Math.ceil((d - now)/86400000);
+}
+function isExpired(it){ return daysLeft(it) < 0; }
+function fmtDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString("it-IT",{day:"2-digit",month:"short",year:"numeric"}) + " · " + d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+
+/* ---------------- FILTRI LISTA ---------------- */
+function filteredItems(){
+  let list = allItems();
+  const q = S.q.trim().toLowerCase();
+  if(q) list = list.filter(it => (it.ente+" "+it.titolo+" "+(it.comune||"")+" "+(it.subjects||[]).map(s=>SUBJ_LABEL[s]).join(" ")).toLowerCase().includes(q));
+  switch(S.filter){
+    case "attivi": list = list.filter(it => !it.storico && !isExpired(it)); break;
+    case "km25": list = list.filter(it => !it.storico && !isExpired(it) && distanceFor(it.comune,it.prov).km <= 25); break;
+    case "sud60": list = list.filter(it => !it.storico && !isExpired(it) && distanceFor(it.comune,it.prov).km < 60); break;
+    case "top": list = list.filter(it => !it.storico && !isExpired(it) && affinityFor(it) >= 70); break;
+    case "benchmark": list = list.filter(it => it.storico || (!it.storico && isExpired(it))); break;
+  }
+  list.sort((a,b) => {
+    const sa = a.storico||isExpired(a), sb = b.storico||isExpired(b);
+    if(sa!==sb) return sa?1:-1;
+    return sa ? new Date(b.scadenza)-new Date(a.scadenza) : new Date(a.scadenza)-new Date(b.scadenza);
+  });
+  return list;
+}
+
+/* ---------------- RENDER: LISTA ---------------- */
+function renderList(){
+  const all = allItems();
+  const attivi = all.filter(it=>!it.storico && !isExpired(it));
+  const rossi = attivi.filter(it=>daysLeft(it)<=7);
+  const scartati = BASELINE_SHIELD.length + S.shieldExtra.length + S.liveDiscards.length;
+  document.getElementById("shieldCnt").textContent = scartati;
+  document.getElementById("statsStrip").innerHTML =
+    `<div class="stat cyan"><b>${attivi.length}</b><span>Attivi TI</span></div>
+     <div class="stat red"><b>${rossi.length}</b><span>≤ 7 giorni</span></div>
+     <div class="stat green"><b>${attivi.filter(it=>distanceFor(it.comune,it.prov).km<30).length}</b><span>Fascia 1-2</span></div>
+     <div class="stat"><b style="color:var(--bad)">${scartati}</b><span>Scartati 🛡</span></div>`;
+  const list = filteredItems();
+  const box = document.getElementById("listBox");
+  if(!list.length){ box.innerHTML = `<div class="empty">Nessun elemento per questo filtro.<br>Prova "Tutti gli attivi" o sincronizza il radar.</div>`; return; }
+  box.innerHTML = list.map(it => {
+    const d = distanceFor(it.comune,it.prov);
+    const dl = daysLeft(it);
+    const expired = isExpired(it);
+    const urg = it.storico||expired ? "grey" : (dl<=7?"red":"green");
+    const aff = affinityFor(it);
+    const sel = S.selected===it.id ? " sel":"";
+    const st = it.storico||expired;
+    return `<div class="card${sel}${st?" storico":""}" data-action="select-item" data-id="${esc(it.id)}">
+      <div class="card-top"><span class="urg ${urg}"></span>
+        <div style="flex:1"><div class="ente">${esc(it.ente)}</div><h3>${esc(it.titolo)}</h3></div>
+      </div>
+      <div class="card-meta">
+        <span class="tag f${d.fascia}">F${d.fascia} · ${d.km} km${d.stima?"*":""}</span>
+        <span class="tag ti">TI ✓</span>
+        ${it.live?'<span class="tag live">LIVE</span>':""}
+        ${it.manual?'<span class="tag man">MANUALE</span>':""}
+        ${st?'<span class="tag hist">BENCHMARK</span>':""}
+        <span style="font-size:11px;color:var(--mut)">🚗 ${d.min} min · ${it.posti||"?"} posti</span>
+      </div>
+      <div class="card-dl">
+        <span>${st ? (it.statoNota?esc(it.statoNota.split("·")[0]):"Chiuso") : "Scade: <b>"+fmtDate(it.scadenza)+"</b>"}</span>
+        ${st?"":`<span class="${dl<=7?"red":"green"}">${dl<=0?"oggi!":dl+" gg"}</span>`}
+      </div>
+      <div class="aff-mini" style="margin-top:7px"><span>Affinità profilo</span><span class="aff-bar"><i style="width:${aff}%"></i></span><b style="color:var(--txt)">${aff}%</b></div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------------- RENDER: DETTAGLIO ---------------- */
+function detailHTML(it){
+  if(!it){
+    const top = allItems().filter(x=>!x.storico&&!isExpired(x)).sort((a,b)=>affinityFor(b)-affinityFor(a)).slice(0,3);
+    return `<div class="section"><h4>🎯 Piano strategico — profilo: Diploma Informatico/Elettronico</h4>
+      <p>La tua strategia ottimale: <b>concorsi amministrativi e informatici in Fascia 1-2</b> (Campidano + Cagliari, pendolabili da San Sperate).
+      Il benchmark Decimoputzu (12 km) e il concorso informatico di Cagliari sono la mappa delle materie da tenere sempre calde:
+      L.241/90, TUEL, contabilità comunale, CAD/GDPR. Appena il radar segnala un bando affine in fascia 1-2, domanda il primo giorno.</p>
+      <div class="btn-row">${top.map(t=>`<button class="btn" data-action="select-item" data-id="${esc(t.id)}">${esc(t.ente.split(" ").slice(-1)[0])} · ${affinityFor(t)}%</button>`).join("")}</div>
+      <p style="margin-top:12px;font-size:13px;color:var(--mut)">Seleziona un elemento dalla lista per la scheda strategica completa: KPI, piano di studio, checklist persistente, quiz e calendario.</p>
+    </div>`;
+  }
+  const d = distanceFor(it.comune,it.prov);
+  const dl = daysLeft(it);
+  const st = it.storico||isExpired(it);
+  const aff = affinityFor(it);
+  const checks = checklistFor(it);
+  const prog = S.progress[it.id]||{};
+  const done = checks.filter((_,i)=>prog[i]).length;
+  const pct = checks.length?Math.round(done/checks.length*100):0;
+  return `
+  <div class="detail-head">
+    <div style="flex:1;min-width:220px">
+      <div class="ente">${esc(it.ente)}</div>
+      <h2>${esc(it.titolo)}</h2>
+      <div class="card-meta" style="margin-top:8px">
+        <span class="tag f${d.fascia}">${FASCIA_LABEL[d.fascia]}</span>
+        <span class="tag ti">🛡 ${esc(it.contratto||"Tempo indeterminato")} ✓</span>
+        ${it.live?'<span class="tag live">LIVE SYNC</span>':""}
+        ${it.manual?'<span class="tag man">INSERITO A MANO</span>':""}
+        ${st?'<span class="tag hist">BENCHMARK STORICO</span>':""}
+      </div>
+    </div>
+  </div>
+  ${st&&it.statoNota?`<div class="note">📚 ${esc(it.statoNota)}</div>`:""}
+  <div class="kpis">
+    <div class="kpi"><span>Distanza da San Sperate</span><b class="cyan">${d.km} km${d.stima?" (stima)":""}</b></div>
+    <div class="kpi"><span>Tempo in auto</span><b>🚗 ~${d.min} min</b></div>
+    <div class="kpi"><span>Posti</span><b>${it.posti||"vedi bando"}</b></div>
+    <div class="kpi"><span>Scadenza domanda</span><b class="${st?"":(dl<=7?"red":"green")}">${fmtDate(it.scadenza)}${st?"":` · ${dl<=0?"OGGI":dl+" gg"}`}</b></div>
+    <div class="kpi"><span>Titolo di studio</span><b style="font-size:12.5px">${esc(it.titoloStudio||"vedi bando")}</b></div>
+    <div class="kpi"><span>Affinità col tuo profilo</span><b class="${aff>=70?"green":aff>=40?"":"red"}">${aff}%</b></div>
+  </div>
+  ${it.affNota?`<div class="note ${aff<40?"red":""}">${esc(it.affNota)}</div>`:""}
+  ${it.riserve?`<div class="note green">Riserve: ${esc(it.riserve)}</div>`:""}
+  ${it.prove?`<div class="note">Prove: ${esc(it.prove)}</div>`:""}
+  <div class="section"><h4>📖 Cosa Studiare / Come Prepararsi</h4><p>${esc(studioFor(it))}</p></div>
+  <div class="section">
+    <h4>✅ Checklist operativa <span style="margin-left:auto;color:var(--mut);font-size:11px">${done}/${checks.length}</span></h4>
+    <div class="prog"><i style="width:${pct}%"></i></div>
+    <div class="prog-txt">${pct}% completato · salvato automaticamente su questo dispositivo</div>
+    <div style="margin-top:8px">${checks.map((c,i)=>`<div class="check${prog[i]?" done":""}">
+      <input type="checkbox" id="ck-${esc(it.id)}-${i}" data-check="${esc(it.id)}" data-i="${i}" ${prog[i]?"checked":""}>
+      <label for="ck-${esc(it.id)}-${i}">${esc(c)}</label></div>`).join("")}</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn primary" data-action="ics" data-id="${esc(it.id)}">📅 Salva Scadenza su Calendario</button>
+    <a class="btn green" href="${esc(it.fonte)}" target="_blank" rel="noopener">🔗 Fonte ufficiale</a>
+    ${it.pdf?`<a class="btn" href="${esc(it.pdf)}" target="_blank" rel="noopener">📄 PDF bando</a>`:""}
+    <button class="btn warn" data-action="quiz-jump" data-id="${esc(it.id)}">🧠 Allenati con i quiz</button>
+  </div>
+  <p style="font-size:11px;color:var(--dim);margin-top:14px">Fonte verificata il ${BASELINE_VERSION}${it.live?" · aggiornato via live sync":""}. Fai sempre riferimento al bando ufficiale per ogni dettaglio vincolante.</p>`;
+}
+function renderDetail(){
+  const it = allItems().find(x=>x.id===S.selected);
+  document.getElementById("detailDesktop").innerHTML = detailHTML(it);
+  document.getElementById("detailMobile").innerHTML = detailHTML(it);
+}
+
+/* ---------------- RENDER: QUIZ ---------------- */
+function renderQuiz(){
+  const box = document.getElementById("quizBox");
+  const items = allItems();
+  const qs = S.quizState;
+  if(!qs.itemId || !items.find(x=>x.id===qs.itemId)){
+    const first = items.find(x=>!x.storico&&!isExpired(x)) || items[0];
+    if(first){ qs.itemId = first.id; qs.idx=0; qs.answered=false; qs.session={a:0,c:0}; }
+  }
+  const it = items.find(x=>x.id===qs.itemId);
+  if(!it){ box.innerHTML = `<div class="empty">Nessun concorso disponibile per i quiz.</div>`; return; }
+  const questions = quizFor(it);
+  const q = questions[qs.idx % questions.length];
+  const stats = S.quiz;
+  const itemStats = stats.byItem[it.id]||{a:0,c:0};
+  box.innerHTML = `
+    <div class="section">
+      <h4>🧠 Allenatore Quiz Contestuale</h4>
+      <select class="input" data-quizpick="1">${items.map(x=>`<option value="${esc(x.id)}" ${x.id===it.id?"selected":""}>${esc(x.ente)} — ${esc(x.titolo.slice(0,60))}${x.storico?" (benchmark)":""}</option>`).join("")}</select>
+      <div class="quiz-score" style="margin-top:12px">
+        <span>Totale: <b>${stats.correct}/${stats.answered}</b></span>
+        <span>Questo bando: <b>${itemStats.c}/${itemStats.a}</b></span>
+        <span>Sessione: <b>${qs.session.c}/${qs.session.a}</b></span>
+        <button class="btn" style="margin-left:auto;padding:6px 12px;font-size:12px" data-action="quiz-reset">Azzera statistiche</button>
+      </div>
+    </div>
+    <div class="section">
+      <div style="font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">Domanda ${(qs.idx%questions.length)+1} di ${questions.length} · ${esc(SUBJ_LABEL[q.subj]||"")}</div>
+      <div class="quiz-q">${esc(q.q)}</div>
+      ${q.o.map((o,i)=>{
+        let cls = "opt";
+        if(qs.answered){ if(i===q.c) cls+=" right"; else if(i===qs.lastPick) cls+=" wrong"; }
+        return `<button class="${cls}" data-action="quiz-opt" data-i="${i}" ${qs.answered?"disabled":""}>${String.fromCharCode(65+i)}. ${esc(o)}</button>`;
+      }).join("")}
+      ${qs.answered?`<div class="explain"><b>${qs.lastCorrect?"✅ Corretto!":"❌ Sbagliato."}</b> ${esc(q.e)}</div>
+        <button class="btn primary" data-action="quiz-next">Prossima domanda →</button>`:""}
+    </div>
+    <p style="font-size:11.5px;color:var(--dim)">Domande calibrate sulle materie di questo avviso, con spiegazione normativa/tecnica. Le statistiche restano salvate in locale.</p>`;
+}
+
+/* ---------------- RENDER: SYNC ---------------- */
+function renderSync(){
+  const m = S.meta;
+  const last = m.lastSync ? new Date(m.lastSync).toLocaleString("it-IT") : "mai";
+  const box = document.getElementById("syncBox");
+  box.innerHTML = `
+  <div class="section">
+    <h4>🔄 Sincronizzazione Radar</h4>
+    <div class="grid2">
+      <div class="kpi"><span>Ultimo sync live</span><b style="font-size:13px">${last}</b></div>
+      <div class="kpi"><span>Stato fonte</span><b class="${m.syncOk?"green":""}" style="font-size:13px">${m.syncOk?"✅ Live OK":"⚠️ Baseline locale"}</b></div>
+    </div>
+    <p style="font-size:13px;color:var(--mut);margin-top:10px">
+      <b>Aggiornamento garantito ogni giorno:</b> il Cron Job di Vercel interroga le fonti alle <b>08:00 italiane</b> (0 7 * * * UTC),
+      applica lo Scudo lato server e cachea il JSON per 30 min (stale-while-revalidate 1h).
+      Inoltre questa app, quando la apri, se l'ultimo sync è più vecchio di 20 ore, risincronizza automaticamente.
+      In offline resta sempre attiva la baseline verificata del ${BASELINE_VERSION}.
+    </p>
+    <div class="btn-row">
+      <button class="btn primary" data-action="sync-now" ${S.syncing?"disabled":""}>${S.syncing?"⏳ Sincronizzo…":"🔄 Sincronizza ora"}</button>
+      <button class="btn" data-action="export">⬇️ Esporta progressi (JSON)</button>
+      <button class="btn" data-action="import-trigger">⬆️ Importa progressi (JSON)</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+  </div>
+  <div class="section">
+    <h4>🔔 Promemoria scadenze</h4>
+    <div class="switch ${m.notif?"on":""}" data-action="notif-toggle" role="button" tabindex="0">
+      <div><b style="font-size:13.5px">Notifiche locali di scadenza</b>
+      <div style="font-size:12px;color:var(--mut)">Quando apri l'app, ti avviso per i bandi che scadono entro 3 giorni (una volta al giorno per bando).</div></div>
+      <span class="tgl"></span>
+    </div>
+  </div>
+  <div class="section">
+    <h4>📝 Analizzatore Manuale con Scudo</h4>
+    <p style="font-size:13px;color:var(--mut);margin-bottom:10px">Incolla il testo grezzo di un nuovo avviso (anche da albo pretorio o PDF). Lo Scudo lo verifica, stimo comune/distanza da San Sperate, genero checklist e piano di studio, e lo aggiungo alla timeline.</p>
+    <textarea class="input" id="manualText" placeholder="Es: «Il Comune di Villasor indice un concorso pubblico, per esami, per la copertura a tempo pieno e indeterminato di n. 1 posto di Istruttore Amministrativo Contabile… domanda entro il 20/01/2027…»"></textarea>
+    <div class="btn-row"><button class="btn primary" data-action="analyze">🛡 Analizza con lo Scudo</button></div>
+    <div id="manualResult"></div>
+  </div>
+  <div class="section">
+    <h4>🧹 Manutenzione</h4>
+    <div class="btn-row"><button class="btn danger" data-action="reset-progress">Azzera checklist e statistiche quiz</button></div>
+    <p style="font-size:11.5px;color:var(--dim);margin-top:8px">I dati restano solo su questo dispositivo (localStorage). Usa Esporta/Importa per trasferirli o backupparli.</p>
+  </div>`;
+}
+
+/* ---------------- RENDER: SHIELD ---------------- */
+function renderShield(){
+  const all = [...BASELINE_SHIELD, ...S.liveDiscards, ...S.shieldExtra];
+  const box = document.getElementById("shieldList");
+  box.innerHTML = all.map(s=>`
+    <div class="shield-item">
+      <div class="t">${esc(s.ente)} — ${esc(s.titolo)}</div>
+      <div class="r">${esc(s.why)}</div>
+      <span class="reason${s.rule==="verify"?" verify":""}">⛔ ${esc(s.label)}</span>
+      ${s.fonte?`<div style="margin-top:7px"><a href="${esc(s.fonte)}" target="_blank" rel="noopener" style="font-size:12px">Fonte verificabile ↗</a></div>`:""}
+    </div>`).join("") || `<div class="empty">Nessuno scarto registrato.</div>`;
+}
+
+/* ---------------- RENDER: BONUS ---------------- */
+function renderBonus(){
+  const isee = S.meta.isee;
+  const list = BONUSES.filter(b => S.bonusFilter==="tutti" || b.liv===S.bonusFilter);
+  document.getElementById("bonusList").innerHTML = list.map(b=>{
+    let elig = "";
+    let cls = "";
+    if(isee!=null && isee!==""){
+      const v = Number(isee);
+      const ok = v <= b.sog || (b.sogAlt && /20\.000/.test(b.sogAlt) && v<=20000);
+      elig = `<div class="elig ${ok?"yes":"no"}">${ok?"✅ Con ISEE "+Number(v).toLocaleString("it-IT")+" € sei nella soglia di questa misura (verifica gli altri requisiti)":"❌ Con ISEE "+Number(v).toLocaleString("it-IT")+" € sei sopra la soglia di questa misura"}</div>`;
+      cls = ok?" eligible":"";
+    }
+    return `<div class="bonus-card${cls}">
+      <div class="bonus-tags">
+        <span class="btag ${b.liv}">${b.liv==="naz"?"🇮🇹 NAZIONALE":"🏝 SARDEGNA"}</span>
+        <span class="btag imp">💶 ${esc(b.imp)}</span>
+        <span class="btag sog">ISEE ≤ ${b.sog.toLocaleString("it-IT")} €</span>
+        ${b.auto?'<span class="btag auto">⚡ AUTOMATICO</span>':""}
+        <span class="btag ${/chius|finestra/i.test(b.stato)?"chiuso":"auto"}">${esc(b.stato)}</span>
+      </div>
+      <h3>${esc(b.n)}</h3>
+      ${b.sogAlt?`<div style="font-size:12px;color:var(--warn)">Soglie alternative: ${esc(b.sogAlt)}</div>`:""}
+      <div class="desc">${esc(b.d)}</div>
+      <div class="how-t">📋 Come richiederlo — guida passo passo</div>
+      <ol>${b.how.map(h=>`<li>${esc(h)}</li>`).join("")}</ol>
+      ${elig}
+      <div style="margin-top:9px;font-size:12px"><a href="${esc(b.link)}" target="_blank" rel="noopener">Fonte ufficiale: ${esc(b.fonte)} ↗</a></div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------------- ICS ---------------- */
+function downloadICS(it){
+  const d = new Date(it.scadenza);
+  const pad = n => String(n).padStart(2,"0");
+  const local = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  const stamp = new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+  const escI = s => String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//SardegnaConcorsi Radar//IT","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    "BEGIN:VTIMEZONE","TZID:Europe/Rome",
+    "BEGIN:STANDARD","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","END:STANDARD",
+    "BEGIN:DAYLIGHT","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","END:DAYLIGHT",
+    "END:VTIMEZONE",
+    "BEGIN:VEVENT",
+    "UID:"+it.id+"@sardegna-concorsi-radar",
+    "DTSTAMP:"+stamp,
+    "DTSTART;TZID=Europe/Rome:"+local,
+    "DTEND;TZID=Europe/Rome:"+local,
+    "SUMMARY:"+escI("⏰ SCADENZA: "+it.ente+" — "+it.titolo),
+    "DESCRIPTION:"+escI("Scadenza domanda concorso. Fonte: "+it.fonte+"\nContratto: "+(it.contratto||"Tempo indeterminato")+"\nDistanza da San Sperate: "+distanceFor(it.comune,it.prov).km+" km"),
+    "URL:"+it.fonte,
+    "BEGIN:VALARM","TRIGGER:-P3D","ACTION:DISPLAY","DESCRIPTION:"+escI("Promemoria: tra 3 giorni scade il bando "+it.ente),"END:VALARM",
+    "END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const blob = new Blob([ics],{type:"text/calendar;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "scadenza-"+it.id+".ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast("📅 File .ics creato: promemoria a 3 giorni dalla scadenza");
+}
+
+/* ---------------- EXPORT / IMPORT ---------------- */
+function exportJSON(){
+  const data = {app:"sardegna-concorsi-radar", version:1, exportedAt:new Date().toISOString(),
+    progress:S.progress, manual:S.manual, shieldExtra:S.shieldExtra, quiz:S.quiz, meta:S.meta};
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "sardegna-concorsi-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast("⬇️ Backup JSON esportato");
+}
+function importJSON(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(d.app!=="sardegna-concorsi-radar") throw new Error("File non riconosciuto");
+      if(d.progress) S.progress = {...S.progress, ...d.progress};
+      if(Array.isArray(d.manual)) S.manual = d.manual;
+      if(Array.isArray(d.shieldExtra)) S.shieldExtra = d.shieldExtra;
+      if(d.quiz) S.quiz = d.quiz;
+      if(d.meta) S.meta = {...S.meta, ...d.meta};
+      LS.set(K.prog,S.progress); LS.set(K.manual,S.manual); LS.set(K.shield,S.shieldExtra); LS.set(K.quiz,S.quiz); LS.set(K.meta,S.meta);
+      renderAll();
+      toast("⬆️ Progressi importati correttamente");
+    }catch(e){ toast("❌ Import fallito: "+e.message); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------------- LIVE SYNC ---------------- */
+async function syncNow(silent){
+  if(S.syncing) return;
+  S.syncing = true; renderSync(); updateSyncStatus();
+  try{
+    const ctrl = new AbortController();
+    const to = setTimeout(()=>ctrl.abort(), 9000);
+    const r = await fetch("/api/radar", {signal:ctrl.signal, headers:{"Accept":"application/json"}});
+    clearTimeout(to);
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const data = await r.json();
+    if(!data.ok || !Array.isArray(data.items)) throw new Error("Risposta non valida");
+    // difesa in profondità: ri-applico lo Scudo lato client
+    const clean = [];
+    data.items.forEach(it => {
+      if(it.storico){ clean.push(it); return; }
+      const v = shieldCheck((it.contratto||"")+" "+(it.titolo||"")+" "+(it.descrizione||""));
+      if(v.pass || /indeterminato/i.test(it.contratto||"")) clean.push(it);
+      else S.liveDiscards.push({ente:it.ente, titolo:it.titolo, rule:v.rule, label:v.label, why:v.why, fonte:it.fonte, data:new Date().toISOString().slice(0,10)});
+    });
+    S.items = clean.filter(x=>!x.storico);
+    S.liveDiscards = (data.shield && data.shield.discarded ? data.shield.discarded : []).concat(S.liveDiscards);
+    // dedup liveDiscards
+    const seen = new Set();
+    S.liveDiscards = S.liveDiscards.filter(d=>{ const k=norm(d.ente)+norm(d.titolo); if(seen.has(k))return false; seen.add(k); return true; });
+    S.meta.lastSync = Date.now(); S.meta.syncOk = true;
+    LS.set(K.meta,S.meta);
+    if(!silent) toast("✅ Radar sincronizzato: "+clean.filter(x=>!x.storico).length+" elementi dal server");
+    notifyDeadlines();
+  }catch(e){
+    S.meta.syncOk = false; LS.set(K.meta,S.meta);
+    if(!silent) toast("⚠️ Sync non disponibile ("+e.message+"): uso la baseline verificata");
+  }
+  S.syncing = false;
+  renderAll();
+}
+function updateSyncStatus(){
+  const dot = document.getElementById("syncDot"), txt = document.getElementById("syncTxt");
+  if(S.syncing){ dot.className="sync-dot warn"; txt.textContent="Sincronizzo…"; return; }
+  if(S.meta.syncOk && S.meta.lastSync){ dot.className="sync-dot ok"; txt.textContent="Live · "+new Date(S.meta.lastSync).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}); }
+  else { dot.className="sync-dot warn"; txt.textContent="Baseline verificata "+BASELINE_VERSION; }
+}
+function autoSyncIfStale(){
+  if(!navigator.onLine) return;
+  if(!location.protocol.startsWith("http")) return;
+  if(Date.now() - (S.meta.lastSync||0) > 20*3600*1000) syncNow(true);
+}
+
+/* ---------------- NOTIFICHE LOCALI ---------------- */
+function notifyDeadlines(){
+  if(!S.meta.notif || !("Notification" in window) || Notification.permission!=="granted") return;
+  const today = new Date().toISOString().slice(0,10);
+  allItems().filter(it=>!it.storico&&!isExpired(it)&&daysLeft(it)<=3).forEach(it=>{
+    const k = it.id+"|"+today;
+    if(S.meta.notified[k]) return;
+    S.meta.notified[k] = true;
+    try{ new Notification("⏰ "+it.ente, {body:"Scade tra "+daysLeft(it)+" giorni: "+it.titolo, icon:ICON_192||undefined}); }catch(e){}
+  });
+  LS.set(K.meta,S.meta);
+}
+
+/* ---------------- ANALIZZATORE MANUALE ---------------- */
+const MESI = {gennaio:0,febbraio:1,marzo:2,aprile:3,maggio:4,giugno:5,luglio:6,agosto:7,settembre:8,ottobre:9,novembre:10,dicembre:11};
+function analyzeManual(){
+  const text = document.getElementById("manualText").value.trim();
+  const out = document.getElementById("manualResult");
+  if(text.length < 40){ out.innerHTML = `<div class="note red">Incolla almeno qualche riga del testo dell'avviso (min 40 caratteri).</div>`; return; }
+  const verdict = shieldCheck(text);
+  const comune = findComune(text);
+  const d = distanceFor(comune, (text.match(/\((CA|SU|OR|NU|SS|OT|OG)\)/)||[])[1]);
+  // scadenza
+  let scad = null, scadTxt = "";
+  let m = text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if(m){ scad = new Date(+m[3], +m[2]-1, +m[1], 23, 59); scadTxt = m[0]; }
+  else { m = text.match(/(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4})/i);
+    if(m){ scad = new Date(+m[3], MESI[m[2].toLowerCase()], +m[1], 23, 59); scadTxt = m[0]; } }
+  const ore = text.match(/ore\s+(\d{1,2})[:.](\d{2})/i);
+  if(scad && ore) scad.setHours(+ore[1], +ore[2]);
+  // posti
+  const pm = text.match(/n\.?\s*(\d+)\s*(posti|unità|unita|unit[àa])/i);
+  const posti = pm ? +pm[1] : null;
+  // ente
+  const em = text.match(/(?:Comune|Provincia|Città Metropolitana|Unione|Consorzio|Azienda|Università|Regione)\s+(?:di\s+|Autonoma\s+)?([A-ZÀ-Ü][\w'’\- ]{2,40})/);
+  const ente = em ? em[0].trim().replace(/\s+(indice|bandisce|ha|comunica).*$/i,"") : (comune? "Comune di "+comune.replace(/\b\w/g,c=>c.toUpperCase()) : "Ente da verificare");
+  const subjects = detectSubjects(text);
+  const titoloM = text.match(/(?:profilo|posto|posti|assunzione|copertura)[^.]{0,120}?(istruttore[\w' ]{0,40}|funzionario[\w' ]{0,40}|agente[\w' ]{0,30}|guardia[\w' ]{0,40}|operatore[\w' ]{0,40}|collaboratore[\w' ]{0,40}|tecnico[\w' ]{0,30}|ragioniere[\w' ]{0,20}|dirigente[\w' ]{0,30})/i);
+  const titolo = titoloM ? titoloM[1].trim().replace(/\s+/g," ") : "Avviso inserito manualmente";
+  const it = {
+    id:"man-"+Date.now(), manual:true, ente, titolo:titolo.charAt(0).toUpperCase()+titolo.slice(1),
+    comune:comune||"", prov:(text.match(/\((CA|SU|OR|NU|SS|OT|OG)\)/)||[])[1]||"",
+    contratto: verdict.pass ? (/apprendistato/i.test(text)?"Apprendistato professionalizzante (TI)":"Tempo indeterminato") : "DA VERIFICARE",
+    posti, scadenza: scad? scad.toISOString() : new Date(Date.now()+30*86400000).toISOString(),
+    titoloStudio: /laurea/i.test(text)?"Laurea (verificare)":(/diploma/i.test(text)?"Diploma (verificare sul bando)":"Vedi bando"),
+    fonte:"", pdf:"", subjects, affinita:null,
+    affNota: comune? null : "Comune non riconosciuto automaticamente: distanza stimata. Completa i dati dal bando.",
+    studio:null, extraCheck:["Completa i dati mancanti (ente, scadenza esatta, fonte ufficiale) dal bando originale"],
+    rawText:text.slice(0,4000)
+  };
+  if(!verdict.pass){
+    S.shieldExtra.push({ente, titolo, rule:verdict.rule, label:verdict.label, why:verdict.why+(verdict.verify?" Testo analizzato: "+text.slice(0,120)+"…":""), fonte:"", data:new Date().toISOString().slice(0,10)});
+    LS.set(K.shield,S.shieldExtra);
+    out.innerHTML = `<div class="note red" style="margin-top:12px"><b>⛔ BLOCCATO DALLO SCUDO — ${esc(verdict.label)}</b><br>${esc(verdict.why)}<br>Registrato nel registro trasparente (badge 🛡 in header).</div>`;
+    renderShield(); renderList();
+    toast("⛔ Avviso scartato dallo Scudo");
+    return;
+  }
+  // accettato (o verificabile con conferma)
+  const needsConfirm = verdict.verify;
+  out.innerHTML = `
+    <div class="note ${needsConfirm?"":"green"}" style="margin-top:12px">
+      <b>${needsConfirm?"⚠️ Contratto non specificato nel testo":"✅ SCUDO SUPERATO — Tempo Indeterminato"}</b><br>
+      ${needsConfirm?"Il testo non dichiara il contratto. Puoi aggiungerlo solo dopo aver verificato personalmente che sia a tempo indeterminato.":esc(verdict.why)}
+    </div>
+    <div class="kpis" style="margin-top:10px">
+      <div class="kpi"><span>Ente stimato</span><b style="font-size:12.5px">${esc(ente)}</b></div>
+      <div class="kpi"><span>Comune / distanza</span><b style="font-size:12.5px">${comune?esc(comune)+" · "+d.km+" km / "+d.min+" min":"non riconosciuto · stima"}</b></div>
+      <div class="kpi"><span>Scadenza rilevata</span><b style="font-size:12.5px">${scad?fmtDate(scad.toISOString()):"non rilevata (default +30gg)"}</b></div>
+      <div class="kpi"><span>Posti</span><b>${posti||"non rilevati"}</b></div>
+    </div>
+    ${needsConfirm?`<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:10px 0"><input type="checkbox" id="manConfirm" style="width:17px;height:17px;accent-color:var(--ok)"> Ho verificato sul bando ufficiale che il contratto è a TEMPO INDETERMINATO</label>`:""}
+    <div class="btn-row"><button class="btn primary" data-action="add-manual" data-payload="${esc(JSON.stringify(it))}">➕ Aggiungi alla timeline</button></div>`;
+  toast(needsConfirm?"⚠️ Verifica il contratto prima di aggiungere":"✅ Avviso conforme allo Scudo");
+}
+function addManual(payload, confirmed){
+  let it;
+  try{ it = JSON.parse(payload); }catch(e){ toast("Errore dati"); return; }
+  if(it.contratto==="DA VERIFICARE" && !confirmed){ toast("⚠️ Spunta la conferma di verifica del contratto"); return; }
+  if(it.contratto==="DA VERIFICARE") it.contratto = "Tempo indeterminato (verificato dall'utente)";
+  it.affinita = affinityFor(it);
+  S.manual.push(it);
+  LS.set(K.manual,S.manual);
+  S.selected = it.id;
+  document.getElementById("manualText").value = "";
+  document.getElementById("manualResult").innerHTML = "";
+  renderAll();
+  switchView("lista");
+  toast("➕ Avviso aggiunto alla timeline con checklist e piano di studio");
+}
+
+/* ---------------- NAVIGAZIONE ---------------- */
+function switchView(v){
+  S.view = v;
+  document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active", el.id==="view-"+v));
+  document.querySelectorAll(".nav-btn").forEach(el=>el.classList.toggle("on", el.dataset.v===v));
+  if(v==="strategia") renderDetail();
+  if(v==="quiz") renderQuiz();
+  if(v==="sync") renderSync();
+  window.scrollTo(0,0);
+}
+function renderAll(){
+  renderList(); renderDetail(); renderQuiz(); renderSync(); renderShield(); renderBonus(); updateSyncStatus();
+}
+
+/* ---------------- EVENTI (delegation) ---------------- */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-action]");
+  if(!el) return;
+  const a = el.dataset.action;
+  switch(a){
+    case "nav": switchView(el.dataset.v); break;
+    case "set-filter":
+      S.filter = el.dataset.f;
+      document.querySelectorAll("#filterPills .pill").forEach(p=>p.classList.toggle("on", p===el));
+      renderList(); break;
+    case "select-item":
+      S.selected = el.dataset.id;
+      renderList(); renderDetail();
+      if(window.innerWidth < 920) switchView("strategia");
+      break;
+    case "open-shield": renderShield(); document.getElementById("shieldModal").classList.add("open"); break;
+    case "close-shield": document.getElementById("shieldModal").classList.remove("open"); break;
+    case "open-bonus": renderBonus(); document.getElementById("bonusOverlay").classList.add("open"); break;
+    case "close-bonus": document.getElementById("bonusOverlay").classList.remove("open"); break;
+    case "bonus-filter":
+      S.bonusFilter = el.dataset.b;
+      document.querySelectorAll("#bonusPills .pill").forEach(p=>p.classList.toggle("on", p===el));
+      renderBonus(); break;
+    case "apply-isee": {
+      const v = document.getElementById("iseeInput").value;
+      S.meta.isee = v===""?null:Number(v); LS.set(K.meta,S.meta); renderBonus();
+      toast(v===""?"Simulatore ISEE azzerato":"ISEE "+Number(v).toLocaleString("it-IT")+" € applicato al simulatore");
+      break; }
+    case "ics": { const it = allItems().find(x=>x.id===el.dataset.id); if(it) downloadICS(it); break; }
+    case "quiz-jump":
+      S.quizState.itemId = el.dataset.id; S.quizState.idx=0; S.quizState.answered=false; S.quizState.session={a:0,c:0};
+      switchView("quiz"); break;
+    case "quiz-opt": {
+      const qs = S.quizState;
+      if(qs.answered) break;
+      const it = allItems().find(x=>x.id===qs.itemId);
+      const questions = quizFor(it);
+      const q = questions[qs.idx % questions.length];
+      const i = +el.dataset.i;
+      qs.answered = true; qs.lastPick = i; qs.lastCorrect = (i===q.c);
+      qs.session.a++; if(qs.lastCorrect) qs.session.c++;
+      S.quiz.answered++; if(qs.lastCorrect) S.quiz.correct++;
+      const bi = S.quiz.byItem[it.id]||{a:0,c:0}; bi.a++; if(qs.lastCorrect) bi.c++; S.quiz.byItem[it.id]=bi;
+      LS.set(K.quiz,S.quiz);
+      renderQuiz(); break; }
+    case "quiz-next": {
+      const qs = S.quizState;
+      const it = allItems().find(x=>x.id===qs.itemId);
+      qs.idx = (qs.idx+1) % quizFor(it).length;
+      qs.answered = false; qs.lastPick = null;
+      renderQuiz(); break; }
+    case "quiz-reset":
+      S.quiz = {answered:0,correct:0,byItem:{}}; LS.set(K.quiz,S.quiz);
+      S.quizState.session={a:0,c:0}; renderQuiz(); toast("Statistiche quiz azzerate"); break;
+    case "sync-now": syncNow(false); break;
+    case "export": exportJSON(); break;
+    case "import-trigger": document.getElementById("importFile").click(); break;
+    case "analyze": analyzeManual(); break;
+    case "add-manual": {
+      const cb = document.getElementById("manConfirm");
+      addManual(el.dataset.payload, cb?cb.checked:false); break; }
+    case "notif-toggle": {
+      if(!("Notification" in window)){ toast("Notifiche non supportate su questo browser"); break; }
+      if(!S.meta.notif){
+        Notification.requestPermission().then(p=>{
+          S.meta.notif = (p==="granted"); LS.set(K.meta,S.meta); renderSync();
+          toast(p==="granted"?"🔔 Promemoria attivi":"⚠️ Permesso notifiche negato");
+          if(p==="granted") notifyDeadlines();
+        });
+      } else { S.meta.notif=false; LS.set(K.meta,S.meta); renderSync(); toast("🔕 Promemoria disattivati"); }
+      break; }
+    case "reset-progress":
+      if(confirm("Azzerare tutte le checklist e le statistiche quiz? Gli avvisi manuali restano.")){
+        S.progress={}; S.quiz={answered:0,correct:0,byItem:{}};
+        LS.set(K.prog,S.progress); LS.set(K.quiz,S.quiz); renderAll(); toast("Progressi azzerati");
+      } break;
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if(t.dataset.check!==undefined){
+    const id = t.dataset.check, i = +t.dataset.i;
+    S.progress[id] = S.progress[id]||{};
+    S.progress[id][i] = t.checked;
+    if(!t.checked) delete S.progress[id][i];
+    LS.set(K.prog,S.progress);
+    renderDetail(); renderList();
+  }
+  if(t.dataset.quizpick){
+    S.quizState.itemId = t.value; S.quizState.idx=0; S.quizState.answered=false; S.quizState.session={a:0,c:0};
+    renderQuiz();
+  }
+  if(t.id==="importFile" && t.files[0]){ importJSON(t.files[0]); t.value=""; }
+});
+document.getElementById("searchBox").addEventListener("input", e => { S.q = e.target.value; renderList(); });
+document.getElementById("shieldModal").addEventListener("click", e => { if(e.target.id==="shieldModal") e.currentTarget.classList.remove("open"); });
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ document.getElementById("shieldModal").classList.remove("open"); document.getElementById("bonusOverlay").classList.remove("open"); } });
+
+/* ---------------- PWA: ICONA CANVAS + MANIFEST BLOB ---------------- */
+let ICON_192 = null;
+function buildPWA(){
+  try{
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const x = c.getContext("2d");
+    // sfondo
+    const g = x.createRadialGradient(256,230,40,256,256,360);
+    g.addColorStop(0,"#13233d"); g.addColorStop(1,"#0a0e14");
+    x.fillStyle = g; x.fillRect(0,0,512,512);
+    // anelli radar
+    x.strokeStyle = "rgba(56,225,255,.55)"; x.lineWidth = 4;
+    [70,125,180,235].forEach(r=>{ x.beginPath(); x.arc(256,256,r,0,Math.PI*2); x.stroke(); });
+    x.strokeStyle = "rgba(56,225,255,.22)"; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(256,21); x.lineTo(256,491); x.moveTo(21,256); x.lineTo(491,256); x.stroke();
+    // sweep
+    const sw = x.createConicGradient ? x.createConicGradient(-Math.PI/3,256,256) : null;
+    if(sw){ sw.addColorStop(0,"rgba(46,230,168,.55)"); sw.addColorStop(.18,"rgba(46,230,168,0)"); sw.addColorStop(1,"rgba(46,230,168,0)");
+      x.fillStyle = sw; x.beginPath(); x.arc(256,256,235,0,Math.PI*2); x.fill(); }
+    else { x.fillStyle="rgba(46,230,168,.25)"; x.beginPath(); x.moveTo(256,256); x.arc(256,256,235,-Math.PI/3,-Math.PI/3+.9); x.closePath(); x.fill(); }
+    // blips (concorsi)
+    const blips = [[330,170,"#2ee6a8",13],[180,320,"#38e1ff",11],[365,330,"#ffc857",10],[215,150,"#ff5470",12]];
+    blips.forEach(([bx,by,col,r])=>{ x.fillStyle=col; x.shadowColor=col; x.shadowBlur=18; x.beginPath(); x.arc(bx,by,r,0,Math.PI*2); x.fill(); x.shadowBlur=0; });
+    // centro
+    x.fillStyle="#eaf1fb"; x.beginPath(); x.arc(256,256,10,0,Math.PI*2); x.fill();
+    // scritta
+    x.fillStyle="rgba(234,241,251,.92)"; x.font="800 44px -apple-system,Segoe UI,Roboto,Arial"; x.textAlign="center";
+    x.fillText("SC RADAR",256,472);
+    const url512 = c.toDataURL("image/png");
+    const c2 = document.createElement("canvas"); c2.width=c2.height=192;
+    c2.getContext("2d").drawImage(c,0,0,192,192);
+    ICON_192 = c2.toDataURL("image/png");
+    // manifest via Blob
+    const manifest = {
+      name:"SardegnaConcorsi Radar", short_name:"SC Radar",
+      description:"Monitoraggio concorsi pubblici in Sardegna a tempo indeterminato, da San Sperate.",
+      lang:"it", start_url:"./", scope:"./", display:"standalone", orientation:"any",
+      background_color:"#0a0e14", theme_color:"#0a0e14",
+      categories:["productivity","education"],
+      icons:[
+        {src:ICON_192,sizes:"192x192",type:"image/png",purpose:"any"},
+        {src:url512,sizes:"512x512",type:"image/png",purpose:"any"},
+        {src:url512,sizes:"512x512",type:"image/png",purpose:"maskable"}
+      ]
+    };
+    const mb = new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
+    const ml = document.createElement("link"); ml.rel="manifest"; ml.href=URL.createObjectURL(mb);
+    document.head.appendChild(ml);
+    const al = document.createElement("link"); al.rel="apple-touch-icon"; al.href=ICON_192;
+    document.head.appendChild(al);
+    const fl = document.createElement("link"); fl.rel="icon"; fl.type="image/png"; fl.href=ICON_192;
+    document.head.appendChild(fl);
+    // service worker opzionale (presente nel deploy; assente in preview locale)
+    if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+      navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    }
+  }catch(e){ /* PWA enhancement non bloccante: l'app resta funzionante */ }
+}
+
+/* ---------------- AVVIO ---------------- */
+(function init(){
+  buildPWA();
+  S.items = []; // baseline attiva da subito
+  const first = allItems().filter(x=>!x.storico&&!isExpired(x)).sort((a,b)=>new Date(a.scadenza)-new Date(b.scadenza))[0];
+  if(first) S.selected = first.id;
+  renderAll();
+  autoSyncIfStale();
+  notifyDeadlines();
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) autoSyncIfStale(); });
+  window.addEventListener("online", ()=>autoSyncIfStale());
+})();
+</script>
+</body>
+</html>
