@@ -1,0 +1,59 @@
+# 🔄 Workflow di deploy e aggiornamento
+
+## Link live
+- **App (produzione):** https://sardegna-concorsi-radar.vercel.app
+- **API radar:** https://sardegna-concorsi-radar.vercel.app/api/radar
+- **Repository GitHub:** https://github.com/kiccop/sardegna-concorsi-radar
+- **Dashboard Vercel:** https://vercel.com/cycling-projects/sardegna-concorsi-radar
+
+## Come funziona il deploy automatico
+Il progetto Vercel è **collegato al repository GitHub** (Git Integration attiva).
+Questo significa:
+
+| Azione | Risultato |
+|---|---|
+| Push su `main` | **Deploy di produzione automatico** su sardegna-concorsi-radar.vercel.app |
+| Push su un branch / Pull Request | **Preview deployment** automatico (URL temporaneo di anteprima) |
+| Ogni giorno alle 08:00 italiane | Il **Cron** (`0 7 * * *`) aggiorna i dati del radar |
+
+Non serve più lanciare `vercel deploy` a mano: **basta un `git push`**.
+
+## Aggiornare l'app (procedura standard, sempre valida)
+Dalla cartella del progetto:
+
+```powershell
+cd C:\Users\kicco\Documents\lavoro\Idee\Concorsi\sardegna-concorsi-radar
+
+# 1. Modifica i file (index.html, api/radar.js, ecc.)
+
+# 2. Controlla cosa è cambiato
+git status
+
+# 3. Aggiungi e committa
+git add -A
+git commit -m "Descrizione breve della modifica"
+
+# 4. Pubblica -> Vercel fa il deploy da solo in ~30 secondi
+git push
+```
+
+Dopo il push, controlla lo stato del deploy:
+```powershell
+vercel ls                 # elenco deployment (l'ultimo è quello appena avviato)
+vercel inspect <url>      # dettaglio di un deployment
+```
+
+## Anteprima locale prima di pubblicare
+- **Solo frontend (baseline):** apri `index.html` nel browser — funziona anche offline.
+- **Con API live:** `vercel dev` (avvia il server locale con la serverless function).
+
+## Aggiornare i dati del radar
+- I dati si aggiornano **da soli** ogni giorno (cron) e all'apertura dell'app se l'ultimo sync è >20h.
+- Per forzare un aggiornamento immediato dei dati: nell'app, sezione **Sync / +Nuovo → "Sincronizza ora"**.
+- Per aggiungere un bando manualmente: sezione **Sync → Analizzatore Manuale** (lo Scudo lo verifica prima di inserirlo).
+- La **baseline verificata** è embedded in `index.html` e `api/radar.js`: se modifichi i bandi strutturali, aggiorna entrambi i file.
+
+## Note
+- `.env.local` (token OIDC generato da Vercel) è **gitignored**: non va mai committato.
+- Nessuna dipendenza npm esterna: il deploy non richiede build complesse.
+- Piano Vercel **Hobby**: 1 cron giornaliero incluso (quello configurato).
