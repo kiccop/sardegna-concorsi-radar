@@ -56,6 +56,9 @@ header{
 .chip-btn:hover{border-color:var(--acc);background:var(--card2)}
 .chip-btn.shield{border-color:rgba(46,230,168,.45);color:var(--ok)}
 .chip-btn.shield .cnt{background:rgba(255,84,112,.16);color:var(--bad);border-radius:999px;padding:1px 7px;font-size:11px}
+.chip-btn.acc{border-color:rgba(56,225,255,.45);color:var(--acc)}
+.chip-btn.acc .cnt{background:rgba(56,225,255,.16);color:var(--acc);border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800}
+.chip-btn.acc.zero{opacity:.55}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
 .sync-dot.ok{background:var(--ok)} .sync-dot.warn{background:var(--warn)}
 #syncStatus{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mut);max-width:220px}
@@ -286,6 +289,14 @@ textarea.input{min-height:170px;resize:vertical;font-size:13px;line-height:1.5}
   #syncStatus{display:none}
   .chip-btn{padding:6px 10px;font-size:11.5px}
   .hdr-bonus-txt{display:none}
+  .hdr-acc-txt,.hdr-shield-txt{display:none}
+}
+@media(max-width:560px){
+  #profileChipTxt{max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+}
+@media(max-width:480px){
+  .logo div{display:none}
+  .logo{font-size:13px}
 }
 @media(min-width:920px){
   .mobile-only{display:none !important}
@@ -306,7 +317,8 @@ textarea.input{min-height:170px;resize:vertical;font-size:13px;line-height:1.5}
   <div class="hdr-spacer"></div>
   <div id="syncStatus"><i class="sync-dot" id="syncDot"></i><span id="syncTxt">Baseline 13/12/2026</span></div>
   <button class="chip-btn" data-action="open-profile" id="profileChip" title="Seleziona il tuo titolo di studio">🎓 <span id="profileChipTxt">IPSIA Meucci (CA)</span> ▾</button>
-  <button class="chip-btn shield" data-action="open-shield" title="Registro trasparente degli scarti">🛡 Scudo TI <span class="cnt" id="shieldCnt">0</span></button>
+  <button class="chip-btn acc" data-action="show-accessible" id="accChip" title="Bandi attivi accessibili col tuo titolo — clicca per filtrare">✅ <span class="cnt" id="accessCnt">0</span> <span class="hdr-acc-txt">accessibili</span></button>
+  <button class="chip-btn shield" data-action="open-shield" title="Registro trasparente degli scarti">🛡 <span class="hdr-shield-txt">Scudo TI</span> <span class="cnt" id="shieldCnt">0</span></button>
   <button class="chip-btn" data-action="open-bonus">🎁 <span class="hdr-bonus-txt">Bonus ISEE &lt;20k</span><span class="mobile-only">ISEE</span></button>
 </header>
 
@@ -1101,6 +1113,14 @@ function updatePillCounts(){
     const f = p.dataset.f; if(!f || !(f in PILL_LABELS)) return;
     p.textContent = PILL_LABELS[f] + " (" + counts[f] + ")";
   });
+  const chip = document.getElementById("accChip"), cnt = document.getElementById("accessCnt");
+  if(chip && cnt){
+    cnt.textContent = counts.accessibili;
+    chip.classList.toggle("zero", counts.accessibili === 0);
+    chip.title = counts.accessibili
+      ? counts.accessibili + " band" + (counts.accessibili===1?"o attivo accessibile":"i attivi accessibili") + " col tuo titolo — clicca per filtrare"
+      : "Nessun bando attivo accessibile col tuo titolo al momento — clicca per vedere il filtro";
+  }
 }
 function filteredItems(){
   let list = allItems();
@@ -1605,6 +1625,11 @@ function switchView(v){
   if(v==="sync") renderSync();
   window.scrollTo(0,0);
 }
+function applyFilter(f, el){
+  S.filter = f;
+  document.querySelectorAll("#filterPills .pill").forEach(p=>p.classList.toggle("on", el ? p===el : p.dataset.f===f));
+  renderList();
+}
 function renderAll(){
   renderList(); renderDetail(); renderQuiz(); renderSync(); renderShield(); renderBonus(); renderProfile(); updateSyncStatus();
 }
@@ -1617,9 +1642,11 @@ document.addEventListener("click", e => {
   switch(a){
     case "nav": switchView(el.dataset.v); break;
     case "set-filter":
-      S.filter = el.dataset.f;
-      document.querySelectorAll("#filterPills .pill").forEach(p=>p.classList.toggle("on", p===el));
-      renderList(); break;
+      applyFilter(el.dataset.f, el); break;
+    case "show-accessible":
+      applyFilter("accessibili");
+      switchView("lista");
+      break;
     case "select-item":
       S.selected = el.dataset.id;
       renderList(); renderDetail();
