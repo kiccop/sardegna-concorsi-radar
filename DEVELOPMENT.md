@@ -10,8 +10,9 @@ Ogni rilascio va annotato qui (in alto i più recenti) e ogni idea futura va nel
 
 ---
 
-## 📌 Stato attuale — v1.5.0 (22/12/2026)
+## 📌 Stato attuale — v1.6.0 (22/12/2026)
 
+- **Profili agrari**: aggiunti **IT Agrario (Perito Agrario)** e **IP Agrario (Servizi per l'Agricoltura e lo Sviluppo Rurale)** → 21 profili totali. Nuova famiglia di eleggibilità `agrario` (titoli/requisiti agrari, agronomici, forestali, zootecnici, agricoli) e riconoscimento del requisito "diploma agrario/perito agrario" in `guessTitoloStudio`.
 - **Avvisi email nuovi concorsi** (`api/notify.js`, cron `5 7 * * *`): rileva i bandi TI pubblicati su inPA nel giorno UTC precedente, li classifica col profilo IPSIA e invia **una sola email riepilogativa** via Resend o Brevo. Inattivo finché non vengono impostate le env vars su Vercel.
 - Endpoint di anteprima senza invio: `/api/notify?dry=1` (oppure `&test=1`, `&date=YYYY-MM-DD`, `&days=N`).
 - I bandi inPA includono ora il campo `pubblicato` (`dataPubblicazione`); `/api/radar` espone `email: { configured, provider }` e il pannello Sync mostra se gli avvisi sono attivi.
@@ -19,7 +20,7 @@ Ogni rilascio va annotato qui (in alto i più recenti) e ogni idea futura va nel
 
 - Fonte primaria: **API pubblica inPA** (`concorso-public-area/search-better`, `regioneId=14`, `status=OPEN`) **senza SPID/CIE**.
 - Fallback: catalogo pubblico concorsando (`filtribandi/v1/bandi/?regione=12399`).
-- 16 bandi attivi rilevati, 5 accessibili col profilo IPSIA, 46 scarti motivati (dati al 13/12/2026).
+- 21 bandi attivi rilevati, 6 accessibili col profilo IPSIA, 52 scarti motivati (dati al 22/12/2026).
 - Aggiornamento: cron Vercel `0 7 * * *` + auto-sync all'apertura (se mancano dati o ultimo sync > 20h) + pulsante **“Aggiorna ora (forza)”** con bypass cache CDN e cooldown 60 s.
 - Pulsante **⌂ Home** nell'header su tutte le sezioni diverse dalla lista.
 - Persistenza locale dei bandi live (`localStorage: scr.items.v1`).
@@ -28,6 +29,16 @@ Ogni rilascio va annotato qui (in alto i più recenti) e ogni idea futura va nel
 ---
 
 ## 🕓 Cronologia rilasci
+
+### v1.6.0 — 22/12/2026
+- Aggiunti due profili agrari al selettore (ora **21 profili**):
+  - `agrario` — **Istituto Tecnico Agrario** (Agraria, Agroalimentare e Agroindustria / Perito Agrario), gruppo "Diplomi tecnici";
+  - `agrario-ip` — **Istituto Professionale Agrario** (Servizi per l'Agricoltura e lo Sviluppo Rurale), gruppo "Diplomi professionali".
+- Nuova famiglia `FAMILIES.agrario` (Agrario/Ambiente); `detectFamily` riconosce i titoli con agrar/agronom/forestal/zootecnic/agricol prima della famiglia `tecnico`.
+- Motore eleggibilità: per i bandi agrari con requisito esplicito → ITAA ✅, IPAA ✅ (⚠️ se il bando chiede specificamente il "perito agrario"), laurea ✅, altri diplomi ⛔; se il testo sintetico non dichiara l'indirizzo → agrari ✅, altri diplomi ⚠️ "Verifica indirizzo tecnico".
+- `api/radar.js`: `guessTitoloStudio` riconosce "Diploma agrario (perito agrario/agrotecnico)"; `affinityFor` assegna 60 ai profili agrari.
+- `api/notify.js`: parità di classificazione agraria per il profilo IPSIA (⛔ se richiesto indirizzo agrario, ⚠️ se generico).
+- `sw.js` → `sc-radar-v5`; `package.json` → `1.6.0`.
 
 ### v1.5.0 — 22/12/2026
 - Nuovo `api/notify.js` + cron Vercel `5 7 * * *` (08:05 italiane): email giornaliera sui nuovi bandi TI.

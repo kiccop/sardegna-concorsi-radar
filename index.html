@@ -862,9 +862,11 @@ const PROFILES = [
   {id:"afm", short:"AFM (Ragioniere)", label:"Istituto Tecnico Economico — AFM (ex Ragioniere)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"afm", tags:["contabilita","amministrazione","economia","diritto","bilancio"], desc:"Diploma tecnico economico quinquennale, Amministrazione Finanza e Marketing."},
   {id:"sia", short:"SIA", label:"Istituto Tecnico Economico — SIA (Sistemi Informativi Aziendali)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"sia", tags:["informatica","contabilita","amministrazione","economia","software","bilancio"], desc:"Diploma tecnico economico quinquennale, Sistemi Informativi Aziendali."},
   {id:"cat", short:"CAT (Geometra)", label:"CAT — Costruzioni, Ambiente e Territorio (ex Geometra)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"cat", tags:["tecnico","edilizia","impianti","catasto","urbanistica"], desc:"Diploma tecnico quinquennale, geometra."},
+  {id:"agrario", short:"IT Agrario (Perito)", label:"Istituto Tecnico Agrario — Agraria, Agroalimentare e Agroindustria (Perito Agrario)", group:"Diplomi tecnici", level:"diploma", diplomaClass:"agrario", tags:["agraria","agricoltura","ambiente","territorio","tecnico","impianti","manutenzione"], desc:"Diploma tecnico quinquennale ad indirizzo agrario (ex perito agrario): produzioni vegetali e animali, gestione del territorio, ambiente, agroalimentare."},
   {id:"liceo", short:"Liceo", label:"Liceo (scientifico / classico / linguistico / altro)", group:"Diplomi", level:"diploma", diplomaClass:"liceo", tags:["cultura","diritto","amministrazione"], desc:"Diploma liceale quinquennale."},
   {id:"alberghiero", short:"IP Alberghiero", label:"IP Enogastronomia e Ospitalità Alberghiera", group:"Diplomi professionali", level:"diploma", diplomaClass:"alberghiero", tags:["ospitalita","enogastronomia","servizi","cultura"], desc:"Diploma professionale quinquennale, settore enogastronomico/ospitalità."},
   {id:"sociale-ip", short:"IP Socio-Sanitario", label:"IP Servizi Socio-Sanitari", group:"Diplomi professionali", level:"diploma", diplomaClass:"sociale-ip", tags:["sociale","assistenza","servizi","cultura"], desc:"Diploma professionale quinquennale, servizi socio-sanitari."},
+  {id:"agrario-ip", short:"IP Agrario", label:"Istituto Professionale — Servizi per l'Agricoltura e lo Sviluppo Rurale", group:"Diplomi professionali", level:"diploma", diplomaClass:"agrario-ip", tags:["agraria","agricoltura","ambiente","territorio","manutenzione","tecnico"], desc:"Diploma professionale quinquennale agrario: tecniche agricole, allevamento, manutenzione del verde e sviluppo rurale."},
   {id:"media", short:"Licenza media", label:"Licenza media (+ eventuale qualifica professionale)", group:"Diplomi", level:"media", diplomaClass:"media", tags:[], desc:"Scuola secondaria di primo grado. Per profili da operatore/esecutore con qualifica."},
   {id:"laurea-info", short:"Laurea Informatica", label:"Laurea in Informatica / Ingegneria Informatica", group:"Lauree", level:"laurea", diplomaClass:"laurea-info", tags:["informatica","software","reti","database","tecnico","elettronica"], desc:"Laurea triennale/magistrale informatica."},
   {id:"laurea-econ", short:"Laurea Economia", label:"Laurea in Economia e Commercio / Scienze Economiche", group:"Lauree", level:"laurea", diplomaClass:"laurea-econ", tags:["contabilita","economia","amministrazione","diritto","bilancio"], desc:"Laurea economica."},
@@ -884,6 +886,7 @@ const FAMILIES = {
   vig:{tags:["vigilanza","polizia","sanzioni","diritto"], label:"Polizia Locale/Vigilanza"},
   gpg:{tags:["vigilanza","sicurezza","pubblica sicurezza"], label:"Guardia Giurata", qualifica:true},
   tecnico:{tags:["tecnico","edilizia","impianti","elettrica","elettronica","manutenzione"], label:"Tecnico"},
+  agrario:{tags:["agraria","agricoltura","ambiente","territorio","tecnico","impianti","manutenzione"], label:"Agrario/Ambiente"},
   sociale:{tags:["sociale","assistenza","diritto"], label:"Sociale/Assistenziale", reqLevel:"laurea"},
   dirigente:{tags:["diritto","amministrazione","management"], label:"Dirigenziale", reqLevel:"laurea"},
   docente:{tags:["cultura","didattica","diritto"], label:"Docente/Educativo", reqLevel:"laurea"},
@@ -895,6 +898,7 @@ function detectFamily(it){
   const t = String(it.titolo||"").toLowerCase();
   if(/dirigente/.test(t)) return "dirigente";
   if(/informatic/.test(t)) return "info";
+  if(/agrar|agronom|forestal|zootecnic|agricol/.test(t)) return "agrario";
   if(/guardi|giurat/.test(t)) return "gpg";
   if(/vigilanza|polizia locale|polizia municipale|agente/.test(t)) return "vig";
   if(/ragionier/.test(t)) return "cont";
@@ -961,6 +965,22 @@ function eligibilityFor(it, p){
     if(["ipsia","itis-elettronica"].includes(p.diplomaClass))
       return {status:"verify", label:"Verifica bando", note:"Il bando richiede indirizzo INFORMATICO. Il tuo titolo è elettrico/elettronico: NON automaticamente equiparato al perito informatico (l'equipollenza Tabella H DPR 253/70 copre elettrotecnico/elettronico, non informatico). Vie: (a) 'altro indirizzo + esperienza informatica in PA' se previsto (es. Cagliari: 2 anni); (b) laurea assorbente."};
     return {status:"verify", label:"Verifica bando", note:"Profilo informatico: verifica nel bando se il tuo titolo è ammesso o serve esperienza/laurea."};
+  }
+  if(famKey==="agrario"){
+    const reAgr = /agrar|agronom|forestal|zootecnic|agricol/;
+    const tsAgr = reAgr.test(ts);
+    const tsPerito = /perito agrario|agrotecnico|perito agronomo/.test(ts);
+    if(p.level==="laurea") return {status:"ok",label:"Accessibile",note:"Laurea posseduta: requisito di studio soddisfatto ✓. Verifica nel bando le classi di laurea ammesse."};
+    if(!tsAgr && !tsPerito){
+      if(p.diplomaClass==="agrario"||p.diplomaClass==="agrario-ip") return {status:"ok",label:"Accessibile",note:"Diploma agrario compatibile ✓."};
+      return {status:"verify",label:"Verifica indirizzo tecnico",note:"Profilo tecnico agrario senza indirizzo di diploma dichiarato nel testo sintetico: verifica nel bando se è ammesso qualsiasi diploma quinquennale o serve un indirizzo agrario."};
+    }
+    if(p.diplomaClass==="agrario") return {status:"ok",label:"Accessibile",note:"Diploma tecnico agrario (perito agrario) compatibile ✓."};
+    if(p.diplomaClass==="agrario-ip"){
+      if(tsPerito) return {status:"verify",label:"Verifica bando",note:"Il bando richiede il diploma di perito agrario: l'IPAA (diploma professionale agrario) potrebbe non essere equipollente. Verifica nel bando."};
+      return {status:"ok",label:"Accessibile",note:"Diploma professionale agrario compatibile ✓."};
+    }
+    return {status:"no",label:"Titolo non compatibile",note:"Richiede diploma ad indirizzo agrario (perito agrario/agrotecnico) o laurea. Verifica eventuali equiparazioni nel bando."};
   }
   if(famKey==="tecnico"){
     if(/geometr|costruzioni ambiente|edil/.test(ts)){

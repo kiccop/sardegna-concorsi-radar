@@ -255,6 +255,7 @@ function affinityFor(titolo, titoloStudio) {
   else if (/contabil|ragionier/.test(t)) a = 60;
   else if (/vigilanza|polizia locale/.test(t)) a = 62;
   else if (/guardia|giurata/.test(t)) a = 45;
+  else if (/agrar|agronom|forestal|zootecnic|agricol/.test(t)) a = 60;
   else if (/tecnic/.test(t)) a = 55;
   if (/laurea|dirigente|funzionario/.test(t) && !/informatic/.test(t))
     a = Math.min(a, /laurea/.test(String(titoloStudio || "").toLowerCase()) ? 20 : 40);
@@ -297,6 +298,8 @@ function guessTitoloStudio(text) {
   if (/infermier|ostetric|medico chirurgo|tecnico sanitario|professioni sanitarie|fisioterap|logoped|psicolog|farmacist|biologo|veterinari|dirigente|funzionario|elevata qualificazione|avvocato|architett|ingegner|assistente sociale|educatore professionale|ricercatore|tecnologo|personale docente|insegnante/.test(t))
     return "LAUREA (profilo professionale)";
   if (/licenza media|obbligo scolastico|scuola dell'obbligo/.test(t)) return "Licenza media";
+  if (/perito agrario|agrotecnico|diploma[^.]{0,50}agrar|indirizzo agrar|maturit[àa] agrar/.test(t))
+    return "Diploma agrario (perito agrario/agrotecnico)";
   if (/diploma/.test(t)) return "Diploma (vedi bando)";
   return "Vedi requisiti nel bando";
 }

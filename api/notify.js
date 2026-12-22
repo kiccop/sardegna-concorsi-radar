@@ -69,6 +69,7 @@ const FAMILIES = {
   vig: { tags: ["vigilanza", "polizia", "sanzioni", "diritto"], label: "Polizia Locale/Vigilanza" },
   gpg: { tags: ["vigilanza", "sicurezza", "pubblica sicurezza"], label: "Guardia Giurata", qualifica: true },
   tecnico: { tags: ["tecnico", "edilizia", "impianti", "elettrica", "elettronica", "manutenzione"], label: "Tecnico" },
+  agrario: { tags: ["agraria", "agricoltura", "ambiente", "territorio", "tecnico", "impianti", "manutenzione"], label: "Agrario/Ambiente" },
   sociale: { tags: ["sociale", "assistenza", "diritto"], label: "Sociale/Assistenziale", reqLevel: "laurea" },
   dirigente: { tags: ["diritto", "amministrazione", "management"], label: "Dirigenziale", reqLevel: "laurea" },
   docente: { tags: ["cultura", "didattica", "diritto"], label: "Docente/Educativo", reqLevel: "laurea" },
@@ -80,6 +81,7 @@ function detectFamily(it) {
   const t = String(it.titolo || "").toLowerCase();
   if (/dirigente/.test(t)) return "dirigente";
   if (/informatic/.test(t)) return "info";
+  if (/agrar|agronom|forestal|zootecnic|agricol/.test(t)) return "agrario";
   if (/guardi|giurat/.test(t)) return "gpg";
   if (/vigilanza|polizia locale|polizia municipale|agente/.test(t)) return "vig";
   if (/ragionier/.test(t)) return "cont";
@@ -104,6 +106,11 @@ function eligibilityIpsia(it) {
   const reqDip = fam.reqDiploma || (/afm|sia|ragionier|perito commercial/.test(ts) ? ["afm", "sia", "ragioniere"] : (/geometr|costruzioni ambiente/.test(ts) ? ["cat"] : null));
   if (reqDip) return { status: "no", label: "Titolo non compatibile", note: "Richiede un titolo specifico (" + reqDip.join("/") + ")." };
   if (famKey === "info") return { status: "verify", label: "Verifica bando", note: "Richiede indirizzo informatico: l'IPSIA elettrico/elettronico non è automaticamente equiparato." };
+  if (famKey === "agrario") {
+    const reqAgr = /agrar|agronom|forestal|zootecnic|agricol/.test(ts);
+    if (!reqAgr) return { status: "verify", label: "Verifica indirizzo tecnico", note: "Profilo tecnico agrario: verifica nel bando se è ammesso qualsiasi diploma quinquennale o serve un indirizzo agrario." };
+    return { status: "no", label: "Titolo non compatibile", note: "Richiede diploma ad indirizzo agrario (perito agrario/agrotecnico) o laurea." };
+  }
   if (famKey === "tecnico") {
     if (/geometr|costruzioni ambiente|edil/.test(ts)) return { status: "no", label: "Titolo non compatibile", note: "Richiede geometra/CAT o laurea tecnica." };
     if (/elettron|elettrotec|elettric/.test(ts) || /elettron|elettrotec|elettric/.test(tit)) return { status: "verify", label: "Equipollenza da verificare", note: "Richiesto perito elettronico/elettrotecnico: verifica l'equipollenza Tabella H nel bando." };

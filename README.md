@@ -2,7 +2,7 @@
 
 PWA professionale di monitoraggio dei **concorsi pubblici in Sardegna** (comunali, provinciali, regionali, enti e partecipate), con origine **San Sperate (SU)** e **Scudo di filtraggio ferreo: solo TEMPO INDETERMINATO** (incluso apprendistato professionalizzante ex lege).
 
-**Multi-profilo:** selettore del titolo di studio con **19 profili** (diplomi professionali, tecnici, licei e lauree). Profilo principale predefinito: **IPSIA Industria e Artigianato "Meucci" (Cagliari), quinquennale**. Affinità, eleggibilità (requisiti di laurea/titolo specifico) e piano di studio si ricalcolano sul profilo scelto e restano salvati in locale. L'app è quindi utilizzabile da più persone.
+**Multi-profilo:** selettore del titolo di studio con **21 profili** (diplomi professionali, tecnici, licei e lauree), inclusi i diplomi agrari: **IT Agrario (Perito Agrario)** e **IP Agrario (Servizi per l'Agricoltura e lo Sviluppo Rurale)**. Profilo principale predefinito: **IPSIA Industria e Artigianato "Meucci" (Cagliari), quinquennale**. Affinità, eleggibilità (requisiti di laurea/titolo specifico) e piano di studio si ricalcolano sul profilo scelto e restano salvati in locale. L'app è quindi utilizzabile da più persone.
 
 ---
 
@@ -11,7 +11,7 @@ PWA professionale di monitoraggio dei **concorsi pubblici in Sardegna** (comunal
 | Area | Cosa fa |
 |---|---|
 | **Timeline & filtri** | Ordine cronologico per scadenza, semaforo d'urgenza (🔴 ≤7 gg, 🟢 >7 gg), ricerca istantanea, pillole con contatore: Tutti gli attivi · Entro 25 km · Sud Sardegna <60 km · Top Match profilo · ✅ Accessibili col mio titolo · Benchmark storici. In lista i ✅ vengono prima, poi ⚠️ e ⛔ |
-| **Selettore profilo 🎓** | 19 titoli di studio (IPSIA Meucci default, ITIS, AFM/SIA, CAT, licei, lauree…). Affinità ed eleggibilità ricalcolate per profilo; i bandi non compatibili col titolo sono segnalati in rosso |
+| **Selettore profilo 🎓** | 21 titoli di studio (IPSIA Meucci default, ITIS, AFM/SIA, CAT, IT Agrario/Perito Agrario, IP Agrario, licei, lauree…). Affinità ed eleggibilità ricalcolate per profilo; i bandi non compatibili col titolo sono segnalati in rosso |
 | **Motore di eleggibilità ✅⚠️⛔** | Per ogni bando e profilo: Accessibile (diploma generico), Verifica bando (indirizzo tecnico specifico / equipollenza Tabella H DPR 253/70 / esperienza), Non accessibile (laurea o titolo specifico). Include una **Guida al titolo** con fonti giuridiche (CNPI, Consiglio di Stato, DPR 253/1970, DPR 88/2010, CCNL, bandi reali) |
 | **Badge ✅ accessibili** | Nell'header, accanto allo Scudo, il **contatore live dei bandi attivi accessibili col titolo selezionato**; si aggiorna al cambio profilo e con un click filtra la lista (pillola "Accessibili col mio titolo" attiva) |
 | **Aggiornamento sicuro** | Pulsante **“Aggiorna ora (forza)”** nella sezione Sync: bypassa la cache CDN (`?refresh=1` → `Cache-Control: no-store`), cooldown di 60 s, esito con conteggi (attivi · accessibili · scarti). È solo **lettura di dati pubblici**: nessuna credenziale SPID/CIE viene chiesta, salvata o inviata |
@@ -95,9 +95,9 @@ Sviluppo locale con API: `npx vercel dev` (oppure apri `index.html` direttamente
 7. **Licenze e autorizzazioni** (es. licenze taxi): non sono assunzioni;
 8. Testo senza contratto dichiarato → **non inserito automaticamente**: richiede verifica manuale confermata dall'utente.
 
-## 📌 Stato al 13/12/2026 (live inPA + baseline)
+## 📌 Stato al 22/12/2026 (live inPA + baseline)
 
-**16 bandi attivi** (15 dalla ricerca pubblica inPA + 1 baseline), **5 accessibili col titolo IPSIA** (Palau, Trinità d'Agultu ×2, Villanova Monteleone, Pula), **46 scarti** registrati con motivo. Benchmark storici: Decimoputzu (14 km), Cagliari informatici, Sant'Antioco. La lista live include anche bandi ⛔ non accessibili col diploma (laurea/AFAM) come benchmark di studio.
+**21 bandi attivi**, **6 accessibili col titolo IPSIA** (Palau, Trinità d'Agultu ×2, Quartucciu, Villanova Monteleone, Pula), **52 scarti** registrati con motivo. Benchmark storici: Decimoputzu (14 km), Cagliari informatici, Sant'Antioco. La lista live include anche bandi ⛔ non accessibili col diploma (laurea/AFAM) come benchmark di studio.
 
 > ⚠️ **Disclaimer**: i dati della baseline sono stati verificati alla data indicata su fonti pubbliche (inPA, siti istituzionali, albo pretorio). Per ogni dettaglio vincolante fa **sempre** fede il bando ufficiale linkato in ogni scheda. Il radar è uno strumento di monitoraggio e studio, non una fonte sostitutiva.
 

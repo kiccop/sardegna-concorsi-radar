@@ -1,5 +1,5 @@
 /* SardegnaConcorsi Radar — Service Worker (offline shell + API stale) */
-const VERSION = "sc-radar-v4";
+const VERSION = "sc-radar-v5";
 const SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", (e) => {
