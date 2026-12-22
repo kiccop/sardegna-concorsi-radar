@@ -4,6 +4,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import handler from "../api/radar.js";
+import notifyHandler from "../api/notify.js";
 
 const ROOT = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const PORT = Number(process.env.PORT || 4173);
@@ -12,7 +13,8 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".
 const srv = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (url.pathname === "/api/radar") {
+    if (url.pathname === "/api/radar" || url.pathname === "/api/notify") {
+      const h = url.pathname === "/api/notify" ? notifyHandler : handler;
       const adapter = {
         statusCode: 200,
         headers: {},
@@ -27,7 +29,7 @@ const srv = http.createServer(async (req, res) => {
         },
         end(s) { res.writeHead(this.statusCode, this.headers); res.end(s || this.body || ""); }
       };
-      return handler(req, adapter);
+      return h(req, adapter);
     }
     let p = decodeURIComponent(url.pathname);
     if (p === "/") p = "/index.html";

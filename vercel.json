@@ -3,12 +3,19 @@
   "functions": {
     "api/radar.js": {
       "maxDuration": 30
+    },
+    "api/notify.js": {
+      "maxDuration": 30
     }
   },
   "crons": [
     {
       "path": "/api/radar",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/notify",
+      "schedule": "5 7 * * *"
     }
   ],
   "headers": [

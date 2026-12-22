@@ -10,7 +10,12 @@ Ogni rilascio va annotato qui (in alto i più recenti) e ogni idea futura va nel
 
 ---
 
-## 📌 Stato attuale — v1.4.1 (13/12/2026)
+## 📌 Stato attuale — v1.5.0 (22/12/2026)
+
+- **Avvisi email nuovi concorsi** (`api/notify.js`, cron `5 7 * * *`): rileva i bandi TI pubblicati su inPA nel giorno UTC precedente, li classifica col profilo IPSIA e invia **una sola email riepilogativa** via Resend o Brevo. Inattivo finché non vengono impostate le env vars su Vercel.
+- Endpoint di anteprima senza invio: `/api/notify?dry=1` (oppure `&test=1`, `&date=YYYY-MM-DD`, `&days=N`).
+- I bandi inPA includono ora il campo `pubblicato` (`dataPubblicazione`); `/api/radar` espone `email: { configured, provider }` e il pannello Sync mostra se gli avvisi sono attivi.
+- **Bonus ISEE**: le guide sono statiche nell'app, non esiste un feed live affidabile dei nuovi bonus → nessuna email automatica per i bonus (vedi Backlog).
 
 - Fonte primaria: **API pubblica inPA** (`concorso-public-area/search-better`, `regioneId=14`, `status=OPEN`) **senza SPID/CIE**.
 - Fallback: catalogo pubblico concorsando (`filtribandi/v1/bandi/?regione=12399`).
@@ -23,6 +28,15 @@ Ogni rilascio va annotato qui (in alto i più recenti) e ogni idea futura va nel
 ---
 
 ## 🕓 Cronologia rilasci
+
+### v1.5.0 — 22/12/2026
+- Nuovo `api/notify.js` + cron Vercel `5 7 * * *` (08:05 italiane): email giornaliera sui nuovi bandi TI.
+- Refactoring `api/radar.js`: esportata `buildRadar()` (riusata da radar e notify) e `emailStatus()`; aggiunto campo `pubblicato` agli item inPA (e propagato nel merge con la baseline); `/api/radar` restituisce `email`.
+- Selezione nuovi bandi **senza database**: finestra deterministica sul giorno UTC precedente basata su `dataPubblicazione` (nessun duplicato tra giorni, nessun email se il giorno è vuoto).
+- Email HTML + testo: badge ✅/⚠️/⛔, ente, comune/km, posti, scadenza, link bando ufficiale + PDF, CTA al Radar.
+- Provider supportati: **Resend** (`RESEND_API_KEY`, `EMAIL_FROM` opzionale) e **Brevo** (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`). Invio solo se `CRON_SECRET` è configurato e la richiesta arriva con `Authorization: Bearer <secret>` (i cron Vercel lo inviano da soli). `NOTIFY_EMAIL` = destinatario unico.
+- Pannello Sync: riga "📧 Avvisi email nuovi concorsi" (attivi/non configurati) + nota sul cron 08:05; `S.meta.lastEmail` persistito.
+- `scripts/dev-server.mjs`: aggiunto `/api/notify`. `sw.js` → `sc-radar-v4`.
 
 ### v1.4.1 — 13/12/2026
 - **Aggiornamento manuale sicuro:** `?refresh=1` sul backend → `Cache-Control: no-store`, header `X-Radar-Refresh: forced`, cooldown client di 60 secondi.
@@ -73,6 +87,21 @@ Ogni rilascio va annotato qui (in alto i più recenti) e ogni idea futura va nel
 
 ---
 
+## 📧 Attivare gli avvisi email (Vercel → Project → Settings → Environment Variables, Production)
+
+| Variabile | Obbligatoria | Significato |
+|---|---|---|
+| `NOTIFY_EMAIL` | sì | destinatario unico delle email (solo per uso personale: nessun dato raccolto dal sito) |
+| `RESEND_API_KEY` | sì (Resend) | chiave API Resend; mittente di default `SardegnaConcorsi Radar <onboarding@resend.dev>` (funziona solo verso l'email dell'account Resend finché non verifichi un dominio) |
+| `EMAIL_FROM` | no | mittente personalizzato per Resend, es. `Radar Concorsi <avvisi@tuodominio.it>` |
+| `BREVO_API_KEY` | sì (Brevo) | alternativa a Resend (300 email/giorno gratis) |
+| `BREVO_SENDER_EMAIL` | sì (Brevo) | email mittente verificata in Brevo (se omessa usa `NOTIFY_EMAIL`, che va comunque verificata come sender) |
+| `BREVO_SENDER_NAME` | no | nome mittente Brevo (default `SardegnaConcorsi Radar`) |
+| `CRON_SECRET` | sì | segreto lungo e casuale; protegge `/api/notify` e viene inviato automaticamente da Vercel Cron come `Authorization: Bearer` |
+
+Dopo aver salvato le variabili serve un **redeploy** (nuovo commit o Redeploy da dashboard) perché i cron e le funzioni le leggano. Dopo il deploy: `GET /api/notify?dry=1` mostra l'anteprima del giorno precedente; `GET /api/notify?dry=1&test=1` mostra un esempio con gli ultimi bandi attivi; per inviare subito una prova: `GET /api/notify?test=1` con header `Authorization: Bearer $CRON_SECRET` (invia una sola email di test).
+Le chiavi restano solo su Vercel: non sono mai esposte nel frontend, nel repository o nei log.
+
 ## 🏗 Decisioni tecniche stabili
 
 1. **Nessuna credenziale nel progetto.** La lettura dei bandi avviene da API/cataloghi pubblici. SPID/CIE serve solo all'utente per presentare la domanda sul portale.
@@ -98,6 +127,8 @@ Ogni rilascio va annotato qui (in alto i più recenti) e ogni idea futura va nel
 ## 🚀 Backlog / sviluppi futuri
 
 ### Priorità alta
+- [ ] Iscrizioni email pubbliche (multi-utente): form nel sito, doppia conferma, link di disiscrizione, database KV (Upstash/Vercel KV) e privacy policy. Oggi l'email è a destinatario unico (`NOTIFY_EMAIL`).
+- [ ] Avviso email anche per i **nuovi bonus ISEE**: serve una fonte dati affidabile oppure un trigger manuale protetto da chiamare quando aggiorniamo la guida bonus (i bonus attuali sono statici in `index.html`).
 - [ ] Arricchire i bandi inPA leggendo il **PDF/allegato** per estrarre requisito di studio e contratto con maggiore certezza.
 - [ ] Notifiche push (Web Push) oltre ai promemoria locali.
 - [ ] Filtro per provincia e per ente, oltre ai filtri attuali.

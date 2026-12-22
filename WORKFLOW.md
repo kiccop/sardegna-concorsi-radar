@@ -15,6 +15,7 @@ Questo significa:
 | Push su `main` | **Deploy di produzione automatico** su sardegna-concorsi-radar.vercel.app |
 | Push su un branch / Pull Request | **Preview deployment** automatico (URL temporaneo di anteprima) |
 | Ogni giorno alle 08:00 italiane | Il **Cron** (`0 7 * * *`) aggiorna i dati del radar |
+| Ogni giorno alle 08:05 italiane | Il **Cron** `/api/notify` (`5 7 * * *`) invia l'email dei nuovi bandi TI (se configurata) |
 
 Non serve più lanciare `vercel deploy` a mano: **basta un `git push`**.
 
@@ -51,7 +52,8 @@ vercel inspect <url>      # dettaglio di un deployment
 ## Aggiornare i dati del radar
 - I dati si aggiornano **da soli** ogni giorno (cron) e all'apertura dell'app se mancano dati locali o l'ultimo sync è >20h.
 - Fonte primaria: **API pubblica inPA** (`/concorsi-smart/api/concorso-public-area/search-better`, `regioneId=14`, `status=["OPEN"]`) — **nessun SPID/CIE**. Fallback: catalogo pubblico concorsando.
-- Per forzare un aggiornamento immediato dei dati: nell'app, sezione **Sync / +Nuovo → "Sincronizza ora"**.
+- Per forzare un aggiornamento immediato dei dati: nell'app, sezione **Sync / +Nuovo → "Aggiorna ora (forza)"**.
+- **Avvisi email nuovi concorsi** (`api/notify.js`): inviano un'email riepilogativa (profilo IPSIA) se il giorno prima è stato pubblicato su inPA almeno un nuovo bando TI che supera lo Scudo. Anteprima senza inviare: `/api/notify?dry=1` (es. `&dry=1&test=1` per un esempio). Variabili d'ambiente Vercel: `NOTIFY_EMAIL`, `RESEND_API_KEY` (o `BREVO_API_KEY`), `EMAIL_FROM` (o `BREVO_SENDER_EMAIL`), `CRON_SECRET`. Dettagli in `DEVELOPMENT.md`.
 - Per aggiungere un bando manualmente: sezione **Sync → Analizzatore Manuale** (lo Scudo lo verifica prima di inserirlo).
 - La **baseline verificata** è embedded in `index.html` e `api/radar.js`: se modifichi i bandi strutturali, aggiorna entrambi i file.
 - Se cambi `index.html`, **incrementa `VERSION` in `sw.js`**: la navigazione è network-first, ma il bump forza la pulizia delle cache vecchie sui client già installati.
@@ -72,4 +74,4 @@ node scripts/check-distances.mjs   # controllo rapido su comuni campione
 ## Note
 - `.env.local` (token OIDC generato da Vercel) è **gitignored**: non va mai committato.
 - Nessuna dipendenza npm esterna: il deploy non richiede build complesse.
-- Piano Vercel **Hobby**: 1 cron giornaliero incluso (quello configurato).
+- Piano Vercel **Hobby**: cron giornalieri (radar + notifica email).

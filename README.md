@@ -16,6 +16,7 @@ PWA professionale di monitoraggio dei **concorsi pubblici in Sardegna** (comunal
 | **Badge ✅ accessibili** | Nell'header, accanto allo Scudo, il **contatore live dei bandi attivi accessibili col titolo selezionato**; si aggiorna al cambio profilo e con un click filtra la lista (pillola "Accessibili col mio titolo" attiva) |
 | **Aggiornamento sicuro** | Pulsante **“Aggiorna ora (forza)”** nella sezione Sync: bypassa la cache CDN (`?refresh=1` → `Cache-Control: no-store`), cooldown di 60 s, esito con conteggi (attivi · accessibili · scarti). È solo **lettura di dati pubblici**: nessuna credenziale SPID/CIE viene chiesta, salvata o inviata |
 | **Tasto Home ⌂** | Nell'header compare **⌂ Home** in tutte le sezioni diverse dalla lista (Strategia, Quiz, Sync): riporta subito alla timeline dei bandi |
+| **Avvisi email nuovi concorsi** | Cron giornaliero `/api/notify` (08:05 italiane): se il giorno prima è stato pubblicato su inPA almeno un nuovo bando TI che supera lo Scudo, invia **una sola email riepilogativa** (via Resend o Brevo) con i bandi ✅ accessibili col titolo IPSIA in cima, poi ⚠️ e ⛔, link ufficiali e PDF. Nessuna email se non c'è nulla di nuovo; chiavi solo nelle variabili d'ambiente Vercel, mai nel sito |
 | **Fasce chilometriche** | Distanza **stradale reale** (routing OSRM) e minuti d'auto da San Sperate per **tutti i 377 comuni della Sardegna**: F1 <15 km · F2 <30 km (Cagliari+hinterland) · F3 <60 km (Sud Sardegna) · F4 resto regione. Tabella generata da `scripts/build-distances.mjs` e mantenuta identica tra frontend e API |
 | **Scudo trasparente** | Badge 🛡 nell'header + modale con il registro completo degli scarti (TD, PNRR a termine, Co.Co.Co., P.IVA, borse, mobilità/progressioni riservate), ognuno con motivo e fonte verificabile |
 | **Scheda strategica** | KPI (km/min, contratto verificato, posti, affinità %, fonte ufficiale), paragrafo "Cosa Studiare / Come Prepararsi" calibrato sul profilo, checklist persistente con barra di progresso (localStorage) |
@@ -33,6 +34,8 @@ sardegna-concorsi-radar/
 ├── index.html        # Frontend completo: HTML5 + CSS3 + Vanilla JS ES6+. ZERO dipendenze CDN.
 ├── api/radar.js      # Serverless Vercel (Node 20+ ESM, zero npm): API pubblica inPA + fallback
 │                     #   catalogo concorsando, Scudo lato server, km, merge live+baseline.
+├── api/notify.js     # Cron email nuovi concorsi: finestra UTC deterministica, email HTML via
+│                     #   Resend/Brevo (chiavi solo in env Vercel), protetto da CRON_SECRET.
 ├── sw.js             # Service worker: navigazione network-first, asset cache-first, API network-first.
 ├── vercel.json       # Cron giornaliero + edge caching + header di sicurezza.
 ├── package.json      # "type": "module", engines node >=20, nessuna dipendenza.
@@ -54,6 +57,7 @@ sardegna-concorsi-radar/
 6. **Edge caching**: `Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600`.
 7. **Auto-sync client**: all'apertura (e al ritorno online/visibilità) sincronizza se non ci sono dati locali o se l'ultimo sync è più vecchio di **20 ore**. Gli item live sono persistiti in `localStorage`, quindi restano visibili anche dopo un reload o offline. Nella sezione Sync il pulsante **“Aggiorna ora (forza)”** richiede dati freschi al server (bypass cache, max 1 volta al minuto).
 8. **Notifiche locali** opzionali: avvisi per le scadenze entro 3 giorni (una volta al giorno per bando).
+9. **Notifica email nuovi concorsi** (`api/notify.js`, cron `5 7 * * *`): seleziona i bandi TI attivi con `dataPubblicazione` nel giorno UTC precedente (nessun database: finestra deterministica), calcola l'eleggibilità col profilo IPSIA e invia un'email riepilogativa con Resend o Brevo. Variabili d'ambiente Vercel: `NOTIFY_EMAIL`, `RESEND_API_KEY` (o `BREVO_API_KEY`), `EMAIL_FROM` (o `BREVO_SENDER_EMAIL`), `CRON_SECRET`. Senza chiavi l'endpoint resta inattivo e l'app mostra "Avvisi email non configurati". Dettagli in `DEVELOPMENT.md`.
 
 ## 🚀 Deploy in produzione (GitHub + Vercel)
 

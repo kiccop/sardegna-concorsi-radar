@@ -1327,6 +1327,8 @@ function renderSync(){
   const last = m.lastSync ? new Date(m.lastSync).toLocaleString("it-IT") : "mai";
   const st = m.lastStats || null;
   const src = m.lastSource || "inPA / catalogo pubblico";
+  const em = m.lastEmail || null;
+  const emailTxt = em && em.configured ? ("✅ Attivi — nuovo bando via email ogni mattina (" + (em.provider === "brevo" ? "Brevo" : "Resend") + ")") : "⚪ Non configurati (richiedono chiave email su Vercel)";
   const box = document.getElementById("syncBox");
   box.innerHTML = `
   <div class="section">
@@ -1336,6 +1338,7 @@ function renderSync(){
       <div class="kpi"><span>Stato fonte</span><b class="${m.syncOk?"green":""}" style="font-size:13px">${m.syncOk?"✅ Live OK":"⚠️ Baseline locale"}</b></div>
       <div class="kpi"><span>Bandi attivi</span><b>${st?st.active:"—"}</b></div>
       <div class="kpi"><span>Scarti registrati</span><b>${st?st.discarded:"—"}</b></div>
+      <div class="kpi" style="grid-column:1/-1"><span>📧 Avvisi email nuovi concorsi</span><b style="font-size:13px">${emailTxt}</b></div>
     </div>
     <div class="note green" style="margin-top:10px;font-size:12.5px">🔒 <b>Aggiornamento sicuro:</b> l'app fa solo <b>lettura</b> di dati pubblici. Non chiede, non salva e non invia credenziali SPID/CIE. L'aggiornamento manuale bypassa la cache CDN (max 1 volta al minuto).</div>
     <p style="font-size:13px;color:var(--mut);margin-top:10px">
@@ -1343,6 +1346,7 @@ function renderSync(){
       applica lo Scudo lato server e cachea il JSON per 30 min (stale-while-revalidate 1h).
       L'app risincronizza anche all'apertura se non ha dati live o se l'ultimo sync è più vecchio di 20 ore.
       In offline restano visibili gli ultimi dati sincronizzati e la baseline verificata del ${BASELINE_VERSION}.
+      <br><b>Avvisi email:</b> alle <b>08:05 italiane</b> il cron <code>/api/notify</code> invia un'unica email riepilogativa se ci sono nuovi bandi TI pubblicati il giorno prima (nessuna email se non c'è nulla di nuovo).
       <br><b>Fonte attiva:</b> ${esc(src)}
     </p>
     <div class="btn-row">
@@ -1539,6 +1543,7 @@ async function syncNow(silent, force){
     S.meta.lastManual = force ? Date.now() : (S.meta.lastManual || 0);
     S.meta.lastStats = data.stats ? { active: data.stats.active, discarded: data.stats.discarded, total: data.stats.total } : null;
     S.meta.lastSource = (data.sources || []).filter(s => s && s.usable).map(s => s.name).join(" · ");
+    if (data.email) S.meta.lastEmail = { configured: !!data.email.configured, provider: data.email.provider || null };
     LS.set(K.meta,S.meta);
     if(!silent){
       const acc = allItems().filter(x=>!isExpired(x)&&eligibilityForCurrent(x).status==="ok").length;

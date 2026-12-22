@@ -322,21 +322,18 @@ async function fetchInpaSardegna() {
 }
 
 
-/* ---------------- handler ---------------- */
-export default async function handler(req, res) {
-  if (req.method && req.method !== "GET" && req.method !== "HEAD") {
-    res.setHeader("Allow", "GET");
-    return res.status(405).json({ ok: false, error: "Method not allowed" });
-  }
+/* ---------------- costruttore dati (usato da /api/radar e /api/notify) ---------------- */
+export function emailStatus() {
+  const configured = !!(process.env.NOTIFY_EMAIL && (process.env.RESEND_API_KEY || process.env.BREVO_API_KEY));
+  const provider = process.env.RESEND_API_KEY ? "resend" : (process.env.BREVO_API_KEY ? "brevo" : null);
+  return { configured, provider };
+}
 
+export async function buildRadar() {
   const t0 = Date.now();
   const sources = [];
   const discarded = [];
   let liveItems = [];
-  const forceRefresh = (() => {
-    try { return new URL(req.url || "/", "http://localhost").searchParams.get("refresh") === "1"; }
-    catch { return false; }
-  })();
 
   // 1) inPA — API pubblica del portale (nessun SPID): fonte primaria ufficiale
   // 2) Catalogo concorsando (JSON pubblico): fallback se inPA non risponde
@@ -394,6 +391,7 @@ export default async function handler(req, res) {
         contratto: /apprendistato/i.test(fullText) ? "Apprendistato professionalizzante (TI)" : "Tempo indeterminato",
         posti: b.numPosti || null,
         scadenza: scad || new Date(now + 30 * 86400000).toISOString(),
+        pubblicato: b.dataPubblicazione || "",
         titoloStudio: ts,
         inpaId: b.id || "",
         fonte,
@@ -481,6 +479,8 @@ export default async function handler(req, res) {
     if (ex) {
       ex.scadenza = it.scadenza; ex.posti = it.posti ?? ex.posti;
       ex.fonte = it.fonte || ex.fonte; ex.pdf = it.pdf || ex.pdf;
+      if (it.pubblicato) ex.pubblicato = it.pubblicato;
+      if (it.descrizione) ex.descrizione = it.descrizione;
       ex.live = true; ex.verifiedLive = true;
       ex.storico = ex.storico || it.storico;
       if (it.inpaId) { ex.inpaId = it.inpaId; byInpa.set(it.inpaId, ex); }
@@ -503,14 +503,9 @@ export default async function handler(req, res) {
     return it;
   });
 
-  res.setHeader("Cache-Control", forceRefresh ? "no-store, max-age=0" : "public, s-maxage=1800, stale-while-revalidate=3600");
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("X-Radar-Baseline", BASELINE_VERSION);
-  res.setHeader("X-Radar-Refresh", forceRefresh ? "forced" : "cached");
-  return res.status(200).json({
+  return {
     ok: true,
     generatedAt: new Date().toISOString(),
-    forced: forceRefresh,
     baselineVersion: BASELINE_VERSION,
     origin: ORIGIN,
     elapsedMs: Date.now() - t0,
@@ -525,5 +520,24 @@ export default async function handler(req, res) {
     },
     items,
     shield: { rules: SHIELD_RULES.map(r => ({ id: r.id, label: r.label })), discarded }
-  });
+  };
+}
+
+/* ---------------- handler ---------------- */
+export default async function handler(req, res) {
+  if (req.method && req.method !== "GET" && req.method !== "HEAD") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
+  }
+  const forceRefresh = (() => {
+    try { return new URL(req.url || "/", "http://localhost").searchParams.get("refresh") === "1"; }
+    catch { return false; }
+  })();
+  const data = await buildRadar();
+
+  res.setHeader("Cache-Control", forceRefresh ? "no-store, max-age=0" : "public, s-maxage=1800, stale-while-revalidate=3600");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("X-Radar-Baseline", BASELINE_VERSION);
+  res.setHeader("X-Radar-Refresh", forceRefresh ? "forced" : "cached");
+  return res.status(200).json({ ...data, forced: forceRefresh, email: emailStatus() });
 }
